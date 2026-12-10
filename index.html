@@ -78,6 +78,10 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .task-table th:nth-child(6),.task-table td:nth-child(6){width:110px} /* Due */
 .task-table th:nth-child(7),.task-table td:nth-child(7){width:110px} /* Created */
 .desc-cell{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.desc-box{border:1.5px dashed var(--line);border-radius:10px;padding:10px 12px;margin:6px 0 0;font-size:14.5px;white-space:pre-wrap;cursor:text;min-height:44px} /* #56: the description itself is the edit control — dotted box signals it can be edited */
+.desc-box:hover{border-color:var(--muted)}
+.desc-box.desc-empty{color:var(--muted)}
+.desc-box:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
 .prog-wrap{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
 .prog-wrap>span:last-child{white-space:nowrap;flex:none}
 .prog-wrap .mini-bar{flex:1;min-width:56px;margin-top:0}
@@ -158,11 +162,11 @@ textarea.field{resize:vertical;min-height:74px}
 .bar i{display:block;height:100%;background:var(--teal)}
 .empty{border:1.5px dashed var(--line);border-radius:12px;padding:26px 18px;text-align:center;color:var(--muted)}
 .empty b{color:var(--ink);display:block;font-size:15px;margin-bottom:4px}
-.timeline{border-left:2px solid var(--line);margin:8px 0 0 6px;padding-left:18px}
+.timeline{border-left:1px solid var(--line);margin:8px 0 0 6px;padding-left:18px} /* #55: light ruler style — 1px line, tick marks instead of dots */
 .timeline.no-line{border-left-color:transparent}
-.timeline .entry:last-child::after{content:"";position:absolute;left:-24px;top:15px;bottom:0;width:10px;background:var(--surface)} /* line ends at the last dot */
+.timeline .entry:last-child::after{content:"";position:absolute;left:-24px;top:12px;bottom:0;width:10px;background:var(--surface)} /* line ends just below the last tick */
 .entry{position:relative;padding:0 0 16px}
-.entry::before{content:"";position:absolute;left:-24px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--teal);border:2px solid var(--surface)}
+.entry::before{content:"";position:absolute;left:-23px;top:8px;width:10px;height:2px;border-radius:1px;background:var(--muted)} /* ruler tick, centred on the line */
 .entry time{font-size:12.5px;color:var(--muted);font-weight:600}
 .entry p{margin:3px 0 0;font-size:14.5px;white-space:pre-wrap}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -253,10 +257,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
           </div>
           <span class="badge" id="dBadge"></span>
         </div>
-        <p id="dDesc" style="margin:6px 0 0;font-size:14.5px;white-space:pre-wrap"></p>
-        <div style="display:flex;gap:8px;margin-top:8px">
-          <button class="btn btn-sm" id="editDescBtn" type="button">Edit description</button>
-        </div>
+        <div id="dDesc" class="desc-box" role="button" tabindex="0" aria-label="Edit description"></div>
         <div id="descEditBox" hidden style="margin-top:8px">
           <textarea class="field" id="dDescEdit" placeholder="Task description"></textarea>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
@@ -389,7 +390,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
   </div>
 
 
-  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v1.23</span> · Sheet version <span class="mono">v1</span></span></p>
+  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v1.24</span> · Sheet version <span class="mono">v1</span></span></p>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -542,7 +543,7 @@ async function selectTask(id){
 async function renderDetail(t){
   $("detailEmpty").hidden=true; $("detail").hidden=false; var dc=$("deleteConfirm"); if(dc)dc.hidden=true;
   $("dTitle").textContent=t.title;
-  $("dDesc").textContent=t.desc||"";
+  var dd=$("dDesc"); dd.textContent=t.desc||"Add a description…"; dd.classList.toggle("desc-empty",!t.desc); dd.hidden=false;
   var st=STATUS[t.status]||STATUS.todo;
   var b=$("dBadge"); b.textContent=isOverdue(t)?"Overdue":st[0]; b.className="badge "+(isOverdue(t)?"b-over":st[1]);
   $("dMeta").textContent="Created "+fmtTime(t.createdAt)+" · Updated "+fmtTime(t.updatedAt)+(t.tags?" · Tags: "+t.tags:"");
@@ -769,15 +770,17 @@ $("taskForm").addEventListener("submit",async function(e){
   closeNewTask();
   selectedId=t.id; await refresh(); jumpToSelectedPage(); renderList(); maybeAutoSync(); toast(navigator.onLine?"Task saved":"Task saved offline — will sync later ✓");
 });
-$("editDescBtn").addEventListener("click",function(){
+function openDescEdit(){
   var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
-  $("dDescEdit").value=t.desc||""; $("descEditBox").hidden=false; $("dDescEdit").focus();
-});
-$("cancelDescBtn").addEventListener("click",function(){$("descEditBox").hidden=true});
+  $("dDescEdit").value=t.desc||""; $("dDesc").hidden=true; $("descEditBox").hidden=false; $("dDescEdit").focus();
+}
+$("dDesc").addEventListener("click",openDescEdit);
+$("dDesc").addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openDescEdit()}});
+$("cancelDescBtn").addEventListener("click",function(){$("descEditBox").hidden=true;$("dDesc").hidden=false});
 $("saveDescBtn").addEventListener("click",async function(){
   var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
   var nv=$("dDescEdit").value.trim();
-  $("descEditBox").hidden=true;
+  $("descEditBox").hidden=true; $("dDesc").hidden=false;
   if(nv===(t.desc||"")){toast("Description unchanged");return}
   t.desc=nv; t.updatedAt=Date.now(); await put("tasks",t);
   await enqueue("task_upsert",t.id,"Task updated: "+t.title);
@@ -872,7 +875,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="1.23"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
+var APP_VERSION="1.24"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
 var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
@@ -1164,7 +1167,7 @@ openDB().then(async function(){
   await loadCfg(); await refresh(); initGoogle(); updateDescVisibility(); checkForUpdate();
   setTimeout(initGoogle,2500); /* GIS script loads async */
 }).catch(function(){toast("IndexedDB unavailable — this browser may be in Private mode. Data won't persist here.")});
-/* v1.23: version is small plain text next to the title (tap to check); status lives on the Sync button; the queue lives in a popup; stats cards removed; footer is one line with versions at the right; due dates are buttons with the real date input as a transparent overlay (tap opens the native picker on iOS); Created column when wide; fixed column widths; counts under the filter chips; labels 14px/600 for font coherence; progress label is "Set progress"; journal description shortened; both set from APP_VERSION. */
+/* v1.24: version is small plain text next to the title (tap to check); status lives on the Sync button; the queue lives in a popup; stats cards removed; footer is one line with versions at the right; due dates are buttons with the real date input as a transparent overlay (tap opens the native picker on iOS); Created column when wide; fixed column widths; counts under the filter chips; labels 14px/600; timeline is a light ruler (1px line, tick marks); description edits in place from a dotted box; both set from APP_VERSION. */
 updateSyncPill();
 })();
 </script>
