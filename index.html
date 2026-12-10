@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script>try{if(("ontouchstart" in window)||navigator.maxTouchPoints>0)document.documentElement.classList.add("touch")}catch(e){}</script>
+<script>try{if(("ontouchstart" in window)||navigator.maxTouchPoints>0)document.documentElement.classList.add("touch");var _ipad=/iPad/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>0);if(_ipad){document.documentElement.classList.add("ipad");if(Math.min(screen.width,screen.height)===768&&Math.max(screen.width,screen.height)===1024)document.documentElement.classList.add("ipad-mini")}}catch(e){}</script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
 <meta name="color-scheme" content="light dark"/>
@@ -67,6 +67,8 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .layout.show-cal{grid-template-columns:300px minmax(360px,1fr) 520px;grid-template-areas:"cal tasks detail"} /* #67: calendar card on the left when shown */
 @media (max-width:1250px){.layout.show-cal{grid-template-columns:minmax(320px,1fr) 460px;grid-template-areas:"cal cal" "tasks detail"}}
 @media (max-width:860px){.layout.show-cal{grid-template-columns:1fr;grid-template-areas:"cal" "tasks" "detail"}} /* phones: calendar first, then Tasks */
+@media (min-width:700px) and (max-width:1250px){html.ipad .layout.show-cal{grid-template-columns:280px minmax(0,1fr);grid-template-areas:"cal tasks" "cal detail"}} /* v2.8: iPad — calendar on the left, Tasks above Detail on the right (the desktop 3-column layout only fits above 1250px) */
+html.ipad-mini{zoom:.9} /* v2.8: iPad mini — everything renders 10% smaller so more fits; input font sizes stay 16px in the stylesheet, so tapping a field should not zoom the page */
 .cal-nav{flex-wrap:wrap}
 .cal-meta{display:flex;align-items:center;gap:3px;margin-top:3px;white-space:nowrap}
 .cal-meta .cal-dot{margin:0}
@@ -473,18 +475,19 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         <p class="sub" id="queueSub" style="margin-top:8px">Changes waiting to sync.</p>
         <div id="queueList"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn btn-sm" id="loadSheetBtn" type="button">Load from Sheet</button>
           <button class="btn btn-sm" id="exportJsonBtn" type="button">Download backup (JSON)</button>
           <button class="btn btn-sm" id="exportCsvBtn" type="button">Download Tasks (CSV)</button>
           <label class="btn btn-sm" for="importFile" style="margin:0">Import backup</label>
           <input id="importFile" type="file" accept=".json" hidden/>
         </div>
-        <p class="kbd-note">Tip: download a JSON backup before switching phones.</p>
+        <p class="kbd-note">Tip: on a new device, “Load from Sheet” pulls your Sheet in. Download a JSON backup before switching phones.</p>
       </section>
     </div>
   </div>
 
 
-  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v2.7</span> · Sheet version <span class="mono">v1</span></span></p>
+  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v2.8</span> · Sheet version <span class="mono">v1</span></span></p>
   <p class="foot-danger"><button type="button" class="link-btn" id="clearAllBtn">Remove all data</button></p>
 </div>
 
@@ -821,6 +824,7 @@ function updateSyncPill(){
   if(was&&was!==state&&state==="online"&&queue.length&&!syncing){setTimeout(function(){if(accessToken&&navigator.onLine&&queue.length&&!syncing)syncNow()},0)}
   updateConnectButtons(); updateQueuePopup();
 }
+function updateLoadBtn(){var lb=$("loadSheetBtn"); if(lb)lb.disabled=!(netState()==="online"&&sheetIdVal())} /* v2.8: Load needs a connection and a saved Sheet ID */
 function updateQueuePopup(){ /* #38: the action inside the queue popup follows the connection state */
   var b=$("queueActionBtn"), s=$("queueStatusLine"); if(!b)return;
   var st=netState();
@@ -829,6 +833,7 @@ function updateQueuePopup(){ /* #38: the action inside the queue popup follows t
   else{b.textContent="Sync now";b.disabled=!queue.length;if(s)s.textContent=queue.length?("Connected — "+queue.length+" change(s) ready to sync."):"Connected — queue is empty."}
   var e=$("queueErrorLine"); /* v2.4: the last sync failure stays visible here until a sync succeeds */
   if(e){if(lastSyncError){e.textContent=lastSyncError;e.hidden=false}else{e.hidden=true}}
+  updateLoadBtn();
 }
 function maybeAutoSync(){ /* v1.19 #29: try to sync whenever a change is saved */
   if(accessToken&&navigator.onLine&&queue.length&&!syncing)syncNow();
@@ -1040,7 +1045,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="2.7"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
+var APP_VERSION="2.8"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
 var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
@@ -1054,6 +1059,7 @@ function updateConnectButtons(){
   var cf=$("checkFormatBtn"); if(cf)cf.disabled=!(hasSaved&&connected);
   var ff=$("fixFormatBtn"); if(ff)ff.disabled=!(hasSaved&&connected);
   var db=$("disconnectBtn"); if(db)db.disabled=!connected;
+  updateLoadBtn();
 }
 if($("cfgSheet"))$("cfgSheet").addEventListener("input",updateConnectButtons);
 var TASKS_COLS=["id","title","description","status","priority","due","progress","tags","createdAt","updatedAt","deleted"]; /* #36: soft delete — a deleted task is marked TRUE here, not removed */
@@ -1167,7 +1173,7 @@ function initGoogle(){
     client_id:cid,
     scope:"https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file",
     callback:function(resp){
-      if(resp&&resp.access_token){accessToken=resp.access_token;authFailed=false;lastSyncFailed=false;$("googleStatus").textContent="Google: connected ✓ Token lasts about an hour — reconnect if sync asks you to.";updateSyncPill();toast("Connected to Google — syncing…");} /* the disconnected→connected transition in updateSyncPill starts the sync (and its format check) */
+      if(resp&&resp.access_token){accessToken=resp.access_token;authFailed=false;lastSyncFailed=false;$("googleStatus").textContent="Google: connected ✓ Token lasts about an hour — reconnect if sync asks you to.";updateSyncPill();toast("Connected to Google — syncing…");if(!tasks.length&&!queue.length&&sheetIdVal())loadFromSheet(true);} /* the disconnected→connected transition in updateSyncPill starts the sync (and its format check); a fresh device with nothing local pulls the Sheet on first connect (v2.8) */
       else{$("googleStatus").textContent="Google: sign-in didn't return a token. Check the Client ID and that this origin is authorised."}
     }
   });
@@ -1264,6 +1270,57 @@ async function syncNow(){
   } else {lastSyncFailed=false;authFailed=false;lastSyncError=null;toast("Synced "+done+" change(s) to your Sheet ✓");}
   }finally{syncing=false;updateSyncPill()}
 }
+var loadingSheet=false;
+async function loadFromSheet(auto){ /* v2.8: pull Tasks + Updates from the Sheet into this device — the app used to only push, so a new device logged in to an empty journal even though the Sheet had data. Attachments cannot be pulled: they live in Drive, not in the Sheet. */
+  if(loadingSheet)return;
+  if(!accessToken){if(!auto)toast("Connect Google first");return}
+  if(!sheetIdVal()){if(!auto)toast("Add your Spreadsheet ID in Connection details first");return}
+  if(!auto&&queue.length){toast("You have unsynced changes — sync them first, then load from your Sheet.");return}
+  loadingSheet=true; var btn=$("loadSheetBtn"); if(btn){btn.disabled=true;btn.textContent="Loading…"}
+  try{
+    var fmt=await checkSheetFormat();
+    if(!fmt.ok){if(!auto)toast("Sheet format: "+(fmt.issues[0]||"needs formatting")+" — open Connect Google and tap \u201cFormat this sheet\u201d.");return}
+    var tRes=await sheetsFetch("/values/Tasks!A:Z");
+    var uRes=await sheetsFetch("/values/Updates!A:Z");
+    var tRows=tRes.values||[], uRows=uRes.values||[];
+    var tMap={}, uMap={};
+    if(tRows.length)tRows[0].forEach(function(c,i){tMap[c]=i});
+    if(uRows.length)uRows[0].forEach(function(c,i){uMap[c]=i});
+    var pendingIds={}; queue.forEach(function(q){pendingIds[q.payloadId]=true}); /* local rows with queued changes win — never overwrite them */
+    var loadedT=0, loadedU=0, removedT=0;
+    for(var ri=1;ri<tRows.length;ri++){
+      var r=tRows[ri]; if(!r||!r[tMap.id])continue;
+      var id=r[tMap.id];
+      if(r[tMap.deleted]==="TRUE"){
+        if(!pendingIds[id]){
+          var lt=await getOne("tasks",id);
+          if(lt){
+            var lups=await getAll("updates"); var snapUps=[];
+            for(var k=0;k<lups.length;k++){if(lups[k].taskId===id){snapUps.push({id:lups[k].id,text:lups[k].text,progress:lups[k].progress,changes:lups[k].changes||"",createdAt:lups[k].createdAt});await del("updates",lups[k].id)}}
+            await put("events",{id:uid(),type:"deleted",taskId:id,title:lt.title,createdAt:Date.now(),snapshot:{task:{id:lt.id,title:lt.title,desc:lt.desc,status:lt.status,priority:lt.priority,due:lt.due,progress:lt.progress,tags:lt.tags,createdAt:lt.createdAt,updatedAt:lt.updatedAt},updates:snapUps}}); /* keep the calendar history, as a local delete does */
+            await del("tasks",id); removedT++;
+          }
+        }
+        continue;
+      }
+      if(pendingIds[id])continue;
+      await put("tasks",{id:id,title:r[tMap.title]||"",desc:r[tMap.description]||"",status:r[tMap.status]||"todo",priority:r[tMap.priority]||"Normal",due:r[tMap.due]||"",progress:parseInt(r[tMap.progress],10)||0,tags:r[tMap.tags]||"",createdAt:Date.parse(r[tMap.createdAt])||Date.now(),updatedAt:Date.parse(r[tMap.updatedAt])||Date.now()});
+      loadedT++;
+    }
+    var liveIds={}; (await getAll("tasks")).forEach(function(t){liveIds[t.id]=true});
+    for(var ui=1;ui<uRows.length;ui++){
+      var ur=uRows[ui]; if(!ur||!ur[uMap.id]||!ur[uMap.taskId])continue;
+      if(!liveIds[ur[uMap.taskId]])continue; /* the task is deleted or was never loaded — its history stays in the Sheet */
+      if(pendingIds[ur[uMap.id]])continue;
+      await put("updates",{id:ur[uMap.id],taskId:ur[uMap.taskId],text:ur[uMap.text]||"",progress:parseInt(ur[uMap.progress],10)||0,createdAt:Date.parse(ur[uMap.createdAt])||Date.now()});
+      loadedU++;
+    }
+    await refresh();
+    if(!auto||loadedT||loadedU||removedT)toast(loadedT||loadedU||removedT?("Loaded "+loadedT+" task(s) and "+loadedU+" update(s) from your Sheet"+(removedT?" ("+removedT+" deleted)":"")):"Your Sheet has no tasks to load.");
+  }catch(err){if(!auto)toast("Could not load from your Sheet — "+err.message)}
+  finally{loadingSheet=false; if(btn){btn.textContent="Load from Sheet"} updateLoadBtn(); updateQueuePopup();}
+}
+if($("loadSheetBtn"))$("loadSheetBtn").addEventListener("click",function(){loadFromSheet(false)});
 /* syncNow is reached from the queue popup's action button and the auto-sync paths, not a direct binding */
 window.addEventListener("online",function(){updateSyncPill(); if(accessToken)syncNow(); else toast("Back online — queue ready to sync")});
 /* v1.19 #30/#31: every 5 minutes while the app is open — retry a failed sync when
@@ -1492,9 +1549,10 @@ if($("calTodayBtn"))$("calTodayBtn").addEventListener("click",function(){calCurs
 
 /* ---------- Boot ---------- */
 openDB().then(async function(){
-  await loadCfg(); await refresh(); if(!document.documentElement.classList.contains("touch"))setCalVisible(true); /* v2.3: desktop shows the calendar by default */ initGoogle(); updateDescVisibility(); checkForUpdate();
+  await loadCfg(); await refresh(); if(!document.documentElement.classList.contains("touch")||document.documentElement.classList.contains("ipad"))setCalVisible(true); /* v2.3: desktop shows the calendar by default; v2.8: iPad too */ initGoogle(); updateDescVisibility(); checkForUpdate();
   setTimeout(initGoogle,2500); /* GIS script loads async */
 }).catch(function(){toast("IndexedDB unavailable — this browser may be in Private mode. Data won't persist here.")});
+/* v2.8: "Load from Sheet" in the Sync queue popup pulls Tasks + Updates from the Sheet into this device (the app used to only push, so a new device logged in to an empty journal); a fresh device with nothing local also pulls automatically on first connect. iPad: calendar shows by default and sits on the left of the Tasks list (280px, Tasks above Detail on the right). iPad mini: everything renders 10% smaller (zoom .9).
 /* v2.7: The service worker no longer caches cross-origin requests, and Sheets reads use cache:"no-store". The old worker cached EVERY GET — including the Sheets API reads — so after "Format this sheet" wrote the missing "deleted" header, every re-check kept reading the cached 10-column row and still reported it missing. That is why formatting seemed to do nothing.
 /* v2.6: Disabled primary buttons (e.g. "Format this sheet" while disconnected) now render grey instead of solid green, so they read as disabled like the other buttons.
 /* v2.5: A "Google connection" button sits next to Sync now at the top of the Sync queue popup, opening the Connect Google modal (with "Format this sheet") even while connected — before, the only way in was the disconnected "Connect Google" action, so a connected user could not reach the Format button at all.
