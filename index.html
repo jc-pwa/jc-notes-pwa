@@ -30,24 +30,29 @@ a{color:var(--blue)}
 button{font:inherit;cursor:pointer}
 input,select,textarea{font:inherit;color:var(--ink)}
 .wrap{max-width:1180px;margin:0 auto;padding:14px 14px 32px}
-.topbar{background:var(--navy);color:#fff;border-radius:16px;padding:16px 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.topbar{background:var(--navy);color:#fff;border-radius:16px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .topbar h1{font-size:20px;margin:0;letter-spacing:-.02em;line-height:1.15}
-.topbar p{margin:4px 0 0;color:#c7d6e6;font-size:13.5px;max-width:560px}
+.topbar p{margin:2px 0 0;color:#c7d6e6;font-size:13px;max-width:560px}
 .pill{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;min-height:36px}
 .dot{width:9px;height:9px;border-radius:50%;background:#f79009;flex:none}
 .dot.on{background:#32d583}.dot.off{background:#f97066}
 .top-actions{display:flex;gap:8px;flex-wrap:wrap}
 .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none}
-.btn:active{transform:translateY(1px)}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn:hover{filter:brightness(1.04)}
+.btn:focus-visible,.chip:focus-visible,.task:focus-visible,summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.task{transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease}
+.task:hover{transform:translateY(-1px)}
+.icon{width:16px;height:16px;flex:none;vertical-align:-3px}
 .btn-primary{background:var(--teal);border-color:var(--teal);color:#fff}
 .btn-primary:hover{background:var(--teal-dark)}
 .btn-navy{background:#fff;color:var(--navy);border-color:#fff}
 .btn-ghostlight{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
 .btn-sm{padding:8px 11px;font-size:13px;min-height:40px}
 .btn-danger{color:var(--red);border-color:#f3c6c0}
-.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:12px 0}
-.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;box-shadow:var(--shadow)}
-.stat b{font-size:26px;display:block;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;box-shadow:var(--shadow)}
+.stat b{font-size:22px;display:block;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .stat span{font-size:12.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
 .stat.warn b{color:var(--red)}
 .alert{background:#fff7e8;border:1px solid #f2d492;border-radius:var(--radius);padding:14px 16px;display:flex;gap:12px;align-items:flex-start;margin:12px 0}
@@ -55,7 +60,7 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .alert strong{color:var(--ink)}
 .alert p{margin:3px 0 0;font-size:14px;color:var(--muted)}
 .layout{display:grid;grid-template-columns:400px 1fr;gap:14px;align-items:start}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px}
 .card h2{font-size:16px;margin:0 0 4px;letter-spacing:-.01em}
 .card h3{font-size:14px;margin:18px 0 8px}
 .sub{font-size:13.5px;color:var(--muted);margin:0 0 12px}
@@ -126,7 +131,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 <body>
 <div class="stickybar" role="status" aria-label="App status">
   <div class="stickybar-inner">
-    <span class="appname">Work Tasks Journal <span class="version-badge" id="stickyVersionBadge">v1.1</span></span>
+    <span class="appname">Work Tasks Journal <span class="version-badge" id="stickyVersionBadge">v1.2</span></span>
     <span class="statuses">
       <span class="spill"><span class="dot" id="stickyNetDot"></span><span id="stickyNetLabel">Checking…</span></span>
       <span class="spill" id="stickySyncPill">Sync: local only</span>
@@ -138,8 +143,8 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 
   <header class="topbar">
     <div>
-      <h1>Work Tasks Journal <span class="version-badge" id="topVersionBadge">v1.1</span></h1>
-      <p>Offline-first journal for iPhone &amp; iPad mini. Tasks save on this device instantly — no connection needed — then sync to your own Google Sheet when you're back online.</p>
+      <h1>Work Tasks Journal <span class="version-badge" id="topVersionBadge">v1.2</span></h1>
+      <p>Tasks save on this device instantly, then sync to your own Google Sheet.</p>
     </div>
     <div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
@@ -162,21 +167,13 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
     <div class="stat"><b><span id="stDone">0</span> · <span id="stPct">0%</span></b><span>Done</span></div>
   </div>
 
-  <div class="alert" role="note">
-    <div style="font-size:20px;line-height:1" aria-hidden="true">✉️</div>
-    <div>
-      <strong>Connect Google to sync</strong>
-      <p>Sign in with your Google account to sync your journal to your own Google Sheet and Drive. Your tasks work offline without signing in, and nothing is sent to Google until you connect.</p>
-    </div>
-  </div>
-
   <div class="layout">
     <!-- LEFT: list + new task -->
     <section class="card" aria-label="Tasks">
       <h2>Tasks</h2>
-      <p class="sub">Stored in this browser's IndexedDB on this device. Works fully offline. Every change joins the sync queue below.</p>
+      <p class="sub">Saved on this device · works offline.</p>
       <div class="toolbar">
-        <input class="field" id="search" type="search" placeholder="Search tasks, tags…" aria-label="Search tasks"/>
+        <input class="field" id="search" type="search" placeholder="Search tasks…" aria-label="Search tasks"/>
         <select class="field" id="sortSel" style="flex:0 1 150px" aria-label="Sort tasks">
           <option value="due">Sort: due date</option>
           <option value="updated">Sort: recently updated</option>
@@ -196,9 +193,9 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
       <h3 style="margin-top:20px">＋ New task</h3>
       <form id="taskForm">
         <label for="tTitle">Title *</label>
-        <input class="field" id="tTitle" required placeholder="e.g. Q3 report — draft figures section"/>
+        <input class="field" id="tTitle" required placeholder="e.g. Q3 report — draft figures"/>
         <label for="tDesc">Notes</label>
-        <textarea class="field" id="tDesc" placeholder="What needs doing, context, links…"></textarea>
+        <textarea class="field" id="tDesc" placeholder="Notes, context, links…"></textarea>
         <div class="row2">
           <div><label for="tStatus">Status</label>
             <select class="field" id="tStatus"><option value="todo">To do</option><option value="inprogress">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select></div>
@@ -211,9 +208,9 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         </div>
         <label for="tTags">Tags (comma-separated)</label>
         <input class="field" id="tTags" placeholder="finance, client-a"/>
-        <button class="btn btn-primary" type="submit" style="width:100%;margin-top:14px">Add task — saves offline instantly</button>
+        <button class="btn btn-primary" type="submit" style="width:100%;margin-top:14px">Add task</button>
       </form>
-      <button class="btn btn-sm" id="demoBtn" type="button" style="margin-top:10px;width:100%">Load 3 demo tasks (clearly labelled, delete anytime)</button>
+      <button class="btn btn-sm" id="demoBtn" type="button" style="margin-top:10px;width:100%">Load demo tasks</button>
     </section>
 
     <!-- RIGHT: detail -->
@@ -252,7 +249,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 
         <h3>Journal update</h3>
         <form id="updateForm">
-          <textarea class="field" id="uText" required placeholder="What happened? What's next? e.g. Sent draft to finance, waiting on sign-off…"></textarea>
+          <textarea class="field" id="uText" required placeholder="What happened? What's next?"></textarea>
           <label for="uProgress">Set progress with this update (optional)</label>
           <input id="uProgress" type="range" min="0" max="100" step="5" value="0" style="width:100%"/>
           <p class="kbd-note" style="margin:2px 0 8px">Progress after update: <span id="uProgOut">— leave slider at current value to keep it</span></p>
@@ -260,7 +257,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         </form>
 
         <h3>Photos &amp; files</h3>
-        <p class="sub">Stored on this device with the task. When Google is connected, they upload to Drive and the Sheet row keeps the Drive link — photos never go inside Sheet cells.</p>
+        <p class="sub">Saved on this device · uploads to Drive when connected.</p>
         <input class="field" id="fileInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"/>
         <div class="thumbs" id="attachList"></div>
 
@@ -281,19 +278,19 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         <label class="btn btn-sm" for="importFile" style="margin:0">Import backup</label>
         <input id="importFile" type="file" accept=".json" hidden/>
       </div>
-      <p class="kbd-note">Backup tip: before switching phones or clearing Safari data, download a JSON backup — browser storage on iOS can be cleared by the system if storage runs very low.</p>
+      <p class="kbd-note">Tip: download a JSON backup before switching phones.</p>
     </section>
 
     <section class="card" id="setup" aria-label="Connect Google">
       <h2>Connect Google</h2>
-      <p class="sub">Sign in with your Google account to enable Sheets + Drive sync. The Sheet and OAuth setup is done separately — this page only asks you to sign in.</p>
+      <p class="sub">Sync to your own Google Sheet + Drive.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
         <button class="btn btn-primary btn-sm" id="connectBtn" type="button">Connect with Google</button>
         <button class="btn btn-sm" id="disconnectBtn" type="button">Disconnect</button>
       </div>
       <p class="kbd-note" id="googleStatus" style="margin-top:10px">Google: not connected. Local journal works regardless.</p>
       <div id="sheetFormatBox" style="margin-top:10px;border:1px solid var(--line,#d8dee6);border-radius:10px;padding:12px">
-        <p style="margin:0 0 8px;font-size:14px"><strong>Sheet format</strong> <span id="sheetFormatStatus">Not checked yet — sheet format v1 (app v1.1) needs Tasks and Updates tabs.</span></p>
+        <p style="margin:0 0 8px;font-size:14px"><strong>Sheet format</strong> <span id="sheetFormatStatus">Not checked yet — sheet format v1 (app v1.2) needs Tasks and Updates tabs.</span></p>
         <p class="sub" id="sheetFormatDetail" style="margin:0 0 10px">Connect Google first, then check. If the Sheet is empty or in an old format, you will be asked to fix it here — nothing is changed until you tap “Format this sheet”.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn btn-sm" id="checkFormatBtn" type="button">Check sheet format</button>
@@ -302,12 +299,12 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
       </div>
       <details>
         <summary>Connection details (set up separately, stored only on this device)</summary>
-        <p class="sub" style="margin-top:8px">If you have already set up a Sheet and an OAuth Client ID separately, enter them here. They are saved only in this device's IndexedDB config, never sent anywhere except Google's own APIs, and never written into this public page.</p>
+        <p class="sub" style="margin-top:8px">Saved only on this device — never in this public page.</p>
         <label for="cfgClient">OAuth Client ID</label>
         <input class="field mono" id="cfgClient" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off"/>
         <label for="cfgSheet">Spreadsheet ID</label>
         <input class="field mono" id="cfgSheet" placeholder="1AbC…" autocomplete="off"/>
-        <p class="sub" style="margin-top:8px">Your Sheet needs two tabs, Tasks and Updates, with these headers in row 1:</p>
+        <p class="sub" style="margin-top:8px">Sheet tabs: Tasks and Updates.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
           <button class="btn btn-sm" id="copyTasksHdr" type="button">Copy Tasks headers</button>
           <button class="btn btn-sm" id="copyUpdatesHdr" type="button">Copy Updates headers</button>
@@ -324,8 +321,9 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
   </div>
 
   <section class="card" id="install" style="margin-top:14px" aria-label="Install and hosting">
-    <h2>Install on iPhone / iPad &amp; host free on GitHub Pages</h2>
-    <p class="sub">This preview lives inside Muse. For a true home-screen PWA, host this same file on GitHub Pages (free, public repo) — public code does <em>not</em> make your Sheet public; the Sheet stays private to your Google account.</p>
+    <details>
+    <summary>Install on iPhone / iPad &amp; GitHub Pages</summary>
+    <p class="sub" style="margin-top:8px">Host this file on GitHub Pages — public code does <em>not</em> make your Sheet public.</p>
     <div class="grid2" style="margin-top:0">
       <div>
         <h3 style="margin-top:4px">Add to Home Screen (Safari)</h3>
@@ -355,9 +353,10 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         <p class="kbd-note">The service worker in sw.js caches the app shell (cache-first) so repeat opens work offline. In this Muse preview a service worker can't be registered at the right scope, so offline here relies on IndexedDB data + the browser cache — on GitHub Pages you get the full PWA behaviour.</p>
       </div>
     </div>
+    </details>
   </section>
 
-  <p class="foot">Your tasks live in two places you control: this device (IndexedDB) and your own Google Sheet/Drive. Nothing is sent to any other server by this page.<br/>App version <span class="mono">v1.1</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
+  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.2</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -478,15 +477,15 @@ async function renderDetail(t){
   attachCache[t.id]=atts;
   $("attachList").innerHTML=atts.map(function(a){
     if(a.type&&a.type.indexOf("image/")===0){var url=URL.createObjectURL(a.blob);return '<img src="'+url+'" alt="'+esc(a.name)+'"/>';}
-    return '<span class="filechip">📄 '+esc(a.name)+(a.driveUrl?' · <a href="'+esc(a.driveUrl)+'" target="_blank" rel="noopener">Drive</a>':' · local')+'</span>';
+    return '<span class="filechip"><svg class="icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z" stroke="currentColor" stroke-width="1.3"/><path d="M9.5 1.5V5H13" stroke="currentColor" stroke-width="1.3"/></svg> '+esc(a.name)+(a.driveUrl?' · <a href="'+esc(a.driveUrl)+'" target="_blank" rel="noopener">Drive</a>':' · local')+'</span>';
   }).join("")||'<span class="kbd-note">No attachments yet.</span>';
 }
 function renderQueue(){
   var el=$("queueList");
-  $("queueSub").textContent=queue.length?queue.length+" change(s) waiting to reach Google Sheets. Nothing is lost offline — the queue drains automatically when you're online and connected.":"Queue is empty — everything on this device has been synced or is local-only by choice.";
+  $("queueSub").textContent=queue.length?queue.length+" change(s) waiting to sync.":"Queue is empty.";
   el.innerHTML=queue.slice(0,12).map(function(q){
     return '<div class="queue-item"><span>'+esc(q.label)+'</span><span style="color:var(--muted)">'+fmtTime(q.createdAt)+'</span></div>';
-  }).join("")+(queue.length>12?'<p class="kbd-note">…and '+(queue.length-12)+' more.</p>':"")+(queue.length?"":'<p class="kbd-note">Tip: add or edit a task to see the queue in action.</p>');
+  }).join("")+(queue.length>12?'<p class="kbd-note">…and '+(queue.length-12)+' more.</p>':"");
   updateSyncPill();
 }
 function updateSyncPill(){
@@ -607,7 +606,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="1.1"; /* app version: 1.1, 1.2, 1.3 … until a major feature update, then 2.0 */
+var APP_VERSION="1.2"; /* app version: 1.1, 1.2, 1.3 … until a major feature update, then 2.0 */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
 function setGoogleStatus(txt){var g=$("googleStatus");if(g)g.textContent=txt;var s=$("stickyGoogleStatus");if(s)s.textContent=txt}
@@ -656,7 +655,7 @@ async function checkSheetFormat(opts){
     var ok=!missingTabs.length&&issues.filter(function(i){return i.indexOf("No _meta")!==0}).length===0&&!(ver!==null&&ver>SCHEMA_VERSION);
     sheetFormat={checked:true,ok:ok,version:ver,issues:issues,missingTabs:missingTabs,columnMap:maps,headers:headers};
     if(box)box.textContent=ok?("✓ Sheet format OK — v"+(ver===null?SCHEMA_VERSION:ver)+" (app v"+APP_VERSION+", Tasks + Updates)") : ("Sheet needs formatting — "+issues.join("; "));
-    if(det)det.textContent=ok?"This Sheet matches the current app version. Later app versions will add missing columns instead of overwriting your data.":"Tap “Format this sheet for v"+SCHEMA_VERSION+"” to create missing tabs and headers. Existing rows are kept — missing columns are added at the end, never deleted.";
+    if(det)det.textContent=ok?"Matches this app version. Future versions add missing columns — they never overwrite your data.":"Tap “Format this sheet” to create missing tabs and headers. Existing rows are kept.";
     if(fix)fix.hidden=!(!ok&&!(ver!==null&&ver>SCHEMA_VERSION));
     return sheetFormat;
   }catch(err){
