@@ -112,6 +112,7 @@ label:first-child{margin-top:0}
 .field{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:11px 12px}
 textarea.field{resize:vertical;min-height:74px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2>*{min-width:0} /* date/select inputs must shrink to their column instead of overflowing the card */
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .toolbar .field{flex:1;min-width:150px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
@@ -135,6 +136,8 @@ textarea.field{resize:vertical;min-height:74px}
 .empty{border:1.5px dashed var(--line);border-radius:12px;padding:26px 18px;text-align:center;color:var(--muted)}
 .empty b{color:var(--ink);display:block;font-size:15px;margin-bottom:4px}
 .timeline{border-left:2px solid var(--line);margin:8px 0 0 6px;padding-left:18px}
+.timeline.no-line{border-left-color:transparent}
+.timeline .entry:last-child::after{content:"";position:absolute;left:-24px;top:15px;bottom:0;width:10px;background:var(--surface)} /* line ends at the last dot */
 .entry{position:relative;padding:0 0 16px}
 .entry::before{content:"";position:absolute;left:-24px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--teal);border:2px solid var(--surface)}
 .entry time{font-size:12.5px;color:var(--muted);font-weight:600}
@@ -261,7 +264,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         <div class="task-card-head" style="margin-top:18px"><h3 style="margin:0">Journal update</h3><div style="display:flex;gap:6px"><button class="btn btn-sm" id="restoreUpdateBtn" type="button" disabled title="Restore status, due date and progress to the last saved version">Restore</button><button class="btn btn-sm add-btn" id="updateToggleBtn" type="button" aria-label="Hide journal update form" title="Hide journal update form">−</button></div></div>
         <div id="updateSectionBody"><p class="sub">Status, due date and progress can only change here — every change is recorded in the timeline below.</p>
         <form id="updateForm">
-          <textarea class="field" id="uText" placeholder="What happened? What's next? (optional — a status, due date or progress change on its own is enough)"></textarea>
+          <textarea class="field" id="uText" placeholder="What happened? What's next?"></textarea>
           <div class="row2">
             <div><label for="uStatus">Status</label>
               <select class="field" id="uStatus"><option value="todo">To do</option><option value="inprogress">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select></div>
@@ -364,7 +367,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
     </details>
   </div>
 
-  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.14</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
+  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.15</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -512,6 +515,7 @@ async function renderDetail(t){
   timelineHasLatest=ups.length>0;
   timelineCreatedAt=t.createdAt||null; /* #17: creation entry is display-only, derived from createdAt */
   var lu=$("lastUpdate");
+  var luWrap=lu?lu.parentElement:null; if(luWrap)luWrap.classList.toggle("no-line",ups.length===0);
   if(lu)lu.innerHTML=ups.length?'<div class="entry" style="padding-bottom:4px"><time>'+fmtTime(ups[0].createdAt)+' · progress '+ups[0].progress+'%</time><p>'+esc(ups[0].text)+'</p>'+(ups[0].changes?'<p class="kbd-note" style="margin-top:2px">'+esc(ups[0].changes)+'</p>':'')+'</div>':'<p class="sub">No journal updates yet — add the first one below.</p>';
   var ft=$("fullTimeline"); if(ft)ft.hidden=!timelineExpanded;
   var tb=$("timelineToggleBtn"); if(tb){tb.textContent=timelineExpanded?"−":"+";tb.setAttribute("aria-label",timelineExpanded?"Hide full timeline":"Show full timeline")}
@@ -533,6 +537,7 @@ function renderTimelinePage(){
   var total=all.length, pages=Math.max(1,Math.ceil(total/5));
   if(timelinePage>pages-1)timelinePage=pages-1; if(timelinePage<0)timelinePage=0;
   var page=all.slice(timelinePage*5, timelinePage*5+5);
+  el.classList.toggle("no-line",page.length===0); /* empty timeline shows no line */
   el.innerHTML=page.length?page.map(function(u){
     if(u.created)return '<div class="entry"><time>'+fmtTime(u.createdAt)+'</time><p>Task created</p></div>';
     return '<div class="entry"><time>'+fmtTime(u.createdAt)+' · progress '+u.progress+'%</time><p>'+esc(u.text)+'</p>'+(u.changes?'<p class="kbd-note" style="margin-top:2px">'+esc(u.changes)+'</p>':'')+'</div>';
@@ -752,7 +757,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="1.14"; /* app version: 1.1 … 1.14 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
+var APP_VERSION="1.15"; /* app version: 1.1 … 1.15 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
 var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
