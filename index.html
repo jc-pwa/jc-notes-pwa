@@ -254,8 +254,8 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
           </div>
         </div>
 
-        <div class="task-card-head" style="margin-top:18px"><h3 style="margin:0">Journal update</h3><button class="btn btn-sm" id="restoreUpdateBtn" type="button" disabled title="Restore status, due date and progress to the last saved version">Restore</button></div>
-        <p class="sub">Status, due date and progress can only change here — every change is recorded in the timeline below.</p>
+        <div class="task-card-head" style="margin-top:18px"><h3 style="margin:0">Journal update</h3><div style="display:flex;gap:6px"><button class="btn btn-sm" id="restoreUpdateBtn" type="button" disabled title="Restore status, due date and progress to the last saved version">Restore</button><button class="btn btn-sm add-btn" id="updateToggleBtn" type="button" aria-label="Hide journal update form" title="Hide journal update form">−</button></div></div>
+        <div id="updateSectionBody"><p class="sub">Status, due date and progress can only change here — every change is recorded in the timeline below.</p>
         <form id="updateForm">
           <textarea class="field" id="uText" placeholder="What happened? What's next? (optional — a status, due date or progress change on its own is enough)"></textarea>
           <div class="row2">
@@ -268,7 +268,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
           <p class="kbd-note" style="margin:2px 0 8px">Progress after update: <span id="uProgOut">— leave slider at current value to keep it</span></p>
           <button class="btn btn-primary" id="addUpdateBtn" type="submit" style="width:100%" disabled>Add update to journal</button>
           <p class="kbd-note" id="updatePreview" style="margin:8px 0 0">Nothing to save yet.</p>
-        </form>
+        </form></div>
 
         <h3>Photos &amp; files</h3>
         <p class="sub">Saved on this device · uploads to Drive when connected.</p>
@@ -360,7 +360,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
     </details>
   </div>
 
-  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.12</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
+  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.13</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -400,7 +400,7 @@ function getByIndex(name,idx,val){return new Promise(function(res,rej){var q=sto
 /* ---------- State ---------- */
 var tasks=[], updatesCache={}, attachCache={}, queue=[], selectedId=null, filter="all", accessToken=null, tokenClient=null, savedSheetId="", syncing=false;
 var sortKey="due", sortDir=1;
-var timelineExpanded=false, timelinePage=0, timelineUps=[], timelineHasLatest=false, timelineCreatedAt=null; /* paginated, 5 per page */ /* default: due date ascending; header click cycles asc -> desc -> back to default */
+var timelineExpanded=false, timelinePage=0, timelineUps=[], timelineHasLatest=false, timelineCreatedAt=null, journalUpdateCollapsed=false; /* paginated, 5 per page */ /* default: due date ascending; header click cycles asc -> desc -> back to default */
 var STATUS_ORDER={todo:0,inprogress:1,blocked:2,done:3};
 var STATUS={todo:["To do","b-todo"],inprogress:["In progress","b-prog"],blocked:["Blocked","b-block"],done:["Done","b-done"]};
 
@@ -482,11 +482,12 @@ function renderList(){
 }
 async function selectTask(id){
   if(id===selectedId){ /* tapping the already-selected task deselects it */
-    selectedId=null; timelineExpanded=false; timelinePage=0; renderList();
+    selectedId=null; timelineExpanded=false; timelinePage=0; journalUpdateCollapsed=false; renderList();
     $("detail").hidden=true; $("detailEmpty").hidden=false; return;
   }
-  selectedId=id; timelineExpanded=false; timelinePage=0; renderList();
+  selectedId=id; timelinePage=0; renderList();
   var t=tasks.find(function(x){return x.id===id}); if(!t)return;
+  timelineExpanded=t.status==="done"; journalUpdateCollapsed=t.status==="done"; /* #22: a Done task opens with the timeline expanded and the update form collapsed */
   await renderDetail(t);
 }
 async function renderDetail(t){
@@ -510,6 +511,8 @@ async function renderDetail(t){
   if(lu)lu.innerHTML=ups.length?'<div class="entry" style="padding-bottom:4px"><time>'+fmtTime(ups[0].createdAt)+' · progress '+ups[0].progress+'%</time><p>'+esc(ups[0].text)+'</p>'+(ups[0].changes?'<p class="kbd-note" style="margin-top:2px">'+esc(ups[0].changes)+'</p>':'')+'</div>':'<p class="sub">No journal updates yet — add the first one below.</p>';
   var ft=$("fullTimeline"); if(ft)ft.hidden=!timelineExpanded;
   var tb=$("timelineToggleBtn"); if(tb){tb.textContent=timelineExpanded?"−":"+";tb.setAttribute("aria-label",timelineExpanded?"Hide full timeline":"Show full timeline")}
+  var ub=$("updateSectionBody"); if(ub)ub.hidden=journalUpdateCollapsed;
+  var ut=$("updateToggleBtn"); if(ut){ut.textContent=journalUpdateCollapsed?"+":"−";ut.setAttribute("aria-label",journalUpdateCollapsed?"Show journal update form":"Hide journal update form");ut.title=journalUpdateCollapsed?"Show journal update form":"Hide journal update form"}
   renderTimelinePage();
   updateUpdateFormState();
   var atts=await getByIndex("attachments","taskId",t.id);
@@ -543,6 +546,11 @@ if($("timelineToggleBtn"))$("timelineToggleBtn").addEventListener("click",functi
   var ft=$("fullTimeline"); if(ft)ft.hidden=!timelineExpanded;
   var b=$("timelineToggleBtn"); b.textContent=timelineExpanded?"−":"+"; b.setAttribute("aria-label",timelineExpanded?"Hide full timeline":"Show full timeline"); b.title=timelineExpanded?"Hide full timeline":"Show full timeline";
   if(timelineExpanded)renderTimelinePage();
+});
+if($("updateToggleBtn"))$("updateToggleBtn").addEventListener("click",function(){
+  journalUpdateCollapsed=!journalUpdateCollapsed;
+  var ub=$("updateSectionBody"); if(ub)ub.hidden=journalUpdateCollapsed;
+  var b=$("updateToggleBtn"); b.textContent=journalUpdateCollapsed?"+":"−"; b.setAttribute("aria-label",journalUpdateCollapsed?"Show journal update form":"Hide journal update form"); b.title=journalUpdateCollapsed?"Show journal update form":"Hide journal update form";
 });
 /* 13+14. Add-update button state, Restore, and what-will-be-saved preview */
 function updateUpdateFormState(){
@@ -730,7 +738,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="1.12"; /* app version: 1.1 … 1.12 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
+var APP_VERSION="1.13"; /* app version: 1.1 … 1.13 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
 var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
