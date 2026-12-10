@@ -465,6 +465,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         <div class="task-card-head"><h2>Sync queue</h2><button class="btn btn-sm" id="closeQueueBtn" type="button" aria-label="Close">✕</button></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
           <button class="btn btn-primary btn-sm" id="queueActionBtn" type="button">Sync now</button>
+          <button class="btn btn-sm" id="queueConnectBtn" type="button">Google connection</button>
         </div>
         <p class="kbd-note" id="queueStatusLine" style="margin-top:8px"></p>
         <p class="queue-error" id="queueErrorLine" hidden></p>
@@ -482,7 +483,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
   </div>
 
 
-  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v2.4</span> · Sheet version <span class="mono">v1</span></span></p>
+  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v2.5</span> · Sheet version <span class="mono">v1</span></span></p>
   <p class="foot-danger"><button type="button" class="link-btn" id="clearAllBtn">Remove all data</button></p>
 </div>
 
@@ -890,6 +891,7 @@ if($("queueActionBtn"))$("queueActionBtn").addEventListener("click",function(){
   if(st==="disconnected"){closeQueue();openConnect()}
   else if(st==="online"){syncNow()}
 });
+if($("queueConnectBtn"))$("queueConnectBtn").addEventListener("click",function(){closeQueue();openConnect()}); /* v2.5: reach the Connect modal (and "Format this sheet") while connected — the queue action is "Sync now" then, so there was no other way in */
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){if($("newTaskModal")&&!$("newTaskModal").hidden)closeNewTask();else if($("connectModal")&&!$("connectModal").hidden)closeConnect();else if($("queueModal")&&!$("queueModal").hidden)closeQueue();else if($("clearAllModal")&&!$("clearAllModal").hidden)closeClearAll();}});
 function setFilter(f){ /* shared by the status chips, including the Overdue chip (the stat pills were removed in v1.22) */
   filter=f; listPage=0; /* #41: a new filter starts on page 1 */
@@ -1037,7 +1039,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="2.4"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
+var APP_VERSION="2.5"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
 var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
@@ -1492,6 +1494,7 @@ openDB().then(async function(){
   await loadCfg(); await refresh(); if(!document.documentElement.classList.contains("touch"))setCalVisible(true); /* v2.3: desktop shows the calendar by default */ initGoogle(); updateDescVisibility(); checkForUpdate();
   setTimeout(initGoogle,2500); /* GIS script loads async */
 }).catch(function(){toast("IndexedDB unavailable — this browser may be in Private mode. Data won't persist here.")});
+/* v2.5: A "Google connection" button sits next to Sync now at the top of the Sync queue popup, opening the Connect Google modal (with "Format this sheet") even while connected — before, the only way in was the disconnected "Connect Google" action, so a connected user could not reach the Format button at all.
 /* v2.4: Day mode removed from the calendar — Month and Week only. The last sync failure is now shown as a persistent red line in the Sync queue popup (with the exact reason, e.g. the sheet-format issue, instead of only a disappearing toast) and clears on the next successful sync.
 /* v2.3: The calendar card's day list shows time only, its three categories collapse (all collapsed by default), created/deleted entries show no description, the list has no ruler line, and the nav buttons are small and right-aligned; calendar cells are a fixed size. The calendar shows by default on desktop. A deleted task keeps its full history: deleting snapshots the task and its updates into the deletion event, so the calendar still shows its creation and updates; clicking a history line selects the task — a deleted one appears in the task list with a Deleted status (not a filter) and a read-only detail. No separate Day view — tap the title to show/hide a calendar card (phones: before the Tasks list; desktop: left of it). The calendar switches month/week and groups each day's activity into Created / Updated / Deleted, with a colour-coded dot per category plus a count on each day; task deletions are recorded in a local events store (IndexedDB v2) so they can be shown. The banner has no Connect button any more — connect from the Sync button when disconnected. Version is small plain text next to the title (tap to check; green when an update is waiting — tap it to reload); status lives on the Sync button; the queue lives in a popup; stats cards removed; footer is one centred line with a "Remove all data" link below it (type "yes" to confirm; empties the Sheet on next sync); due dates are a button + transparent overlay input on touch devices and the native input on desktop, with the X after the date input in the DOM so it sits to the right of the picker in both modes; Created column when wide; fixed column widths; counts under the filter chips; labels 14px/600; timeline is a light ruler (1px line, tick marks); description and task name edit in place from dotted boxes with tick/cross to save/cancel; both set from APP_VERSION. */
 updateSyncPill();
