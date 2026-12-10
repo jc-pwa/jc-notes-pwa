@@ -75,6 +75,7 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .task-card-head h2{margin:0}
 .add-btn{font-size:22px;line-height:1;padding:6px 13px;min-width:44px}
 .modal-overlay{position:fixed;inset:0;background:rgba(15,42,68,.55);display:flex;align-items:flex-start;justify-content:center;padding:20px 14px;z-index:100;overflow:auto}
+.modal-overlay[hidden]{display:none}
 .modal-card{width:100%;max-width:560px}
 details.card{padding:0}
 details.card>summary{list-style:none;cursor:pointer;padding:14px 14px 0;font-weight:700;font-size:16px}
@@ -162,7 +163,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 <body>
 <div class="stickybar" role="status" aria-label="App status">
   <div class="stickybar-inner">
-    <span class="appname">Work Tasks Journal <span class="version-badge" id="stickyVersionBadge">v1.4</span></span>
+    <span class="appname">Work Tasks Journal <span class="version-badge" id="stickyVersionBadge">v1.5</span></span>
     <span class="statuses">
       <button type="button" class="spill" id="stickyNetPill" title="Connection status"><span class="dot" id="stickyNetDot"></span><span id="stickyNetLabel">Checking…</span></button>
       <span class="spill" id="stickySyncPill">Sync: local only</span>
@@ -335,7 +336,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
     </details>
   </div>
 
-  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.4</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
+  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.5</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -644,7 +645,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="1.4"; /* app version: 1.1, 1.2, 1.3, 1.4 … until a major feature update, then 2.0 */
+var APP_VERSION="1.5"; /* app version: 1.1, 1.2, 1.3, 1.4, 1.5 … until a major feature update, then 2.0 */
 var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
