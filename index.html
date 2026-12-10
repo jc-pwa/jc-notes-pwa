@@ -150,6 +150,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 .stickybar .statuses{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
 .stickybar .spill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);white-space:nowrap;font-weight:600;font-size:12.5px;color:#fff;font:inherit}
 .stickybar .spill.clickable{cursor:pointer;border-color:rgba(255,255,255,.55)}
+.stickybar #updatePill{background:#0e7c6b;border-color:#0e7c6b;cursor:pointer}
 .stickybar .sticky-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .stickybar .dot{width:8px;height:8px}
 @media (max-width:640px){.stickybar-inner{padding:6px 10px;gap:6px}#stickySyncPill{display:none}.stickybar .appname{font-size:15px}.stickybar .spill{padding:4px 8px}}
@@ -163,9 +164,10 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 <body>
 <div class="stickybar" role="status" aria-label="App status">
   <div class="stickybar-inner">
-    <span class="appname">Work Tasks Journal <span class="version-badge" id="stickyVersionBadge">v1.5</span></span>
+    <span class="appname">Work Tasks Journal <span class="version-badge" id="stickyVersionBadge">v1.6</span></span>
     <span class="statuses">
       <button type="button" class="spill" id="stickyNetPill" title="Connection status"><span class="dot" id="stickyNetDot"></span><span id="stickyNetLabel">Checking…</span></button>
+      <button type="button" class="spill" id="updatePill" hidden title="A newer version is available">Update available — reload</button>
       <span class="spill" id="stickySyncPill">Sync: local only</span>
     </span>
     <span class="sticky-actions">
@@ -336,7 +338,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
     </details>
   </div>
 
-  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.5</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
+  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.6</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -374,7 +376,7 @@ function getOne(name,id){return new Promise(function(res,rej){var q=store(name,"
 function getByIndex(name,idx,val){return new Promise(function(res,rej){var q=store(name,"readonly").index(idx).getAll(val);q.onsuccess=function(){res(q.result||[])};q.onerror=function(){rej(q.error)}})}
 
 /* ---------- State ---------- */
-var tasks=[], updatesCache={}, attachCache={}, queue=[], selectedId=null, filter="all", accessToken=null, tokenClient=null, savedSheetId="";
+var tasks=[], updatesCache={}, attachCache={}, queue=[], selectedId=null, filter="all", accessToken=null, tokenClient=null, savedSheetId="", syncing=false;
 var sortKey="due", sortDir=1; /* default: due date ascending; header click cycles asc -> desc -> back to default */
 var STATUS_ORDER={todo:0,inprogress:1,blocked:2,done:3};
 var STATUS={todo:["To do","b-todo"],inprogress:["In progress","b-prog"],blocked:["Blocked","b-block"],done:["Done","b-done"]};
@@ -645,7 +647,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="1.5"; /* app version: 1.1, 1.2, 1.3, 1.4, 1.5 … until a major feature update, then 2.0 */
+var APP_VERSION="1.6"; /* app version: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6 … until a major feature update, then 2.0 */
 var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
@@ -810,7 +812,8 @@ async function driveUpload(att){
   var j=await r.json(); return "https://drive.google.com/file/d/"+j.id+"/view";
 }
 async function syncNow(){
-  updateSyncPill();
+  if(syncing)return; syncing=true; updateSyncPill();
+  try{
   if(!queue.length){toast("Nothing to sync — queue is empty");return}
   if(!accessToken){toast(queue.length+" change(s) queued locally. Connect Google to push them.");return}
   if(!navigator.onLine){toast("You're offline — queue kept safe for later");return}
@@ -838,6 +841,7 @@ async function syncNow(){
   await refresh();
   if(failed)toast("Sync paused — Google returned an error. Queue kept; check IDs/token and retry.");
   else toast("Synced "+done+" change(s) to your Sheet ✓");
+  }finally{syncing=false;updateSyncPill()}
 }
 $("syncNowBtn").addEventListener("click",syncNow);
 window.addEventListener("online",function(){updateSyncPill(); if(accessToken)syncNow(); else toast("Back online — queue ready to sync")});
@@ -845,9 +849,65 @@ window.addEventListener("offline",function(){updateSyncPill(); toast("You're off
 
 /* ---------- PWA file downloads ---------- */
 
+/* ---------- Version check at launch (v1.6) ---------- */
+/* Queued changes are already saved in IndexedDB, so they are safe to reload —
+   they sync after the reload. Only unsaved typed input, an open modal, or a
+   sync in progress blocks an automatic reload. */
+function versionParts(v){return String(v||"").split(".").map(function(x){return parseInt(x,10)||0})}
+function isNewerVersion(latest,current){
+  var a=versionParts(latest), b=versionParts(current);
+  for(var i=0;i<Math.max(a.length,b.length);i++){var x=a[i]||0, y=b[i]||0; if(x!==y)return x>y}
+  return false;
+}
+function hasUnsavedInput(){
+  var ids=["tTitle","tDesc","tTags","uText"];
+  for(var i=0;i<ids.length;i++){var el=$(ids[i]); if(el&&(el.value||"").trim())return true}
+  var cs=$("cfgSheet"); if(cs&&(cs.value||"").trim()!==savedSheetId)return true; /* a typed-but-unsaved Sheet ID counts; the saved value itself does not */
+  var de=$("descEditBox"); if(de&&!de.hidden){var d=$("dDescEdit"); var sel=tasks.find(function(x){return x.id===selectedId}); if(d&&(d.value||"")!==(sel?sel.desc||"":""))return true}
+  return false;
+}
+function isSafeToReload(){
+  if(syncing)return false;
+  var m=$("newTaskModal"); if(m&&!m.hidden)return false;
+  if(hasUnsavedInput())return false;
+  return true;
+}
+function reloadForUpdate(version){
+  try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(function(r){if(r)r.update()}).catch(function(){})}catch(e){}
+  /* Cache-busting query misses the service-worker cache, so the new shell is
+     fetched from the network; the new worker (wtj-v1.6) then caches the plain URL. */
+  location.href=location.pathname+"?v="+encodeURIComponent(version)+"&t="+Date.now();
+}
+function showUpdateNotice(version){
+  var pill=$("updatePill"); if(!pill)return;
+  pill.hidden=false; pill.textContent="Update v"+version+" available — reload";
+}
+async function checkForUpdate(){
+  if(!navigator.onLine)return;
+  try{
+    var r=await fetch("./version.json?t="+Date.now(),{cache:"no-store"});
+    if(!r.ok)return;
+    var j=await r.json();
+    if(!j||!j.version||!isNewerVersion(j.version,APP_VERSION))return;
+    showUpdateNotice(j.version);
+    /* Auto-reload only when safe, and only once per version in this session. */
+    var key="wtj-reloaded-"+j.version, done=false;
+    try{done=!!sessionStorage.getItem(key)}catch(e){}
+    if(!done&&isSafeToReload()){
+      try{sessionStorage.setItem(key,"1")}catch(e){}
+      reloadForUpdate(j.version);
+    }
+  }catch(e){/* version check must never interrupt the app — stay silent offline / on failure */}
+}
+if($("updatePill"))$("updatePill").addEventListener("click",async function(){
+  var v=APP_VERSION;
+  try{var r=await fetch("./version.json?t="+Date.now(),{cache:"no-store"}); if(r.ok){var j=await r.json(); if(j&&j.version)v=j.version}}catch(e){}
+  reloadForUpdate(v);
+});
+
 /* ---------- Boot ---------- */
 openDB().then(async function(){
-  await loadCfg(); await refresh(); initGoogle(); updateDescVisibility();
+  await loadCfg(); await refresh(); initGoogle(); updateDescVisibility(); checkForUpdate();
   setTimeout(initGoogle,2500); /* GIS script loads async */
 }).catch(function(){toast("IndexedDB unavailable — this browser may be in Private mode. Data won't persist here.")});
 /* Version badges follow APP_VERSION, so v1.1 / 1.2 / 2.0 only ever changes in one place */
