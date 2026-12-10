@@ -281,6 +281,11 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         <input class="field mono" id="cfgClient" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off"/>
         <label for="cfgSheet">Spreadsheet ID</label>
         <input class="field mono" id="cfgSheet" placeholder="1AbC…" autocomplete="off"/>
+        <p class="sub" style="margin-top:8px">Your Sheet needs two tabs, Tasks and Updates, with these headers in row 1:</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button class="btn btn-sm" id="copyTasksHdr" type="button">Copy Tasks headers</button>
+          <button class="btn btn-sm" id="copyUpdatesHdr" type="button">Copy Updates headers</button>
+        </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
           <button class="btn btn-primary btn-sm" id="saveCfgBtn" type="button">Save IDs on this device</button>
         </div>
@@ -570,8 +575,8 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 function copyText(txt,msg){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast(msg)},function(){toast("Copy failed — long-press to copy manually")})}else{toast("Clipboard unavailable in this browser")}}
-$("copyTasksHdr").addEventListener("click",function(){copyText(TASKS_HDR,"Tasks headers copied — paste into Tasks!A1")});
-$("copyUpdatesHdr").addEventListener("click",function(){copyText(UPDATES_HDR,"Updates headers copied — paste into Updates!A1")});
+if($("copyTasksHdr"))$("copyTasksHdr").addEventListener("click",function(){copyText(TASKS_HDR,"Tasks headers copied — paste into Tasks!A1")});
+if($("copyUpdatesHdr"))$("copyUpdatesHdr").addEventListener("click",function(){copyText(UPDATES_HDR,"Updates headers copied — paste into Updates!A1")});
 async function loadCfg(){
   var c=await getOne("config","google"); if(c){$("cfgClient").value=c.clientId||"";$("cfgSheet").value=c.sheetId||"";}
 }
