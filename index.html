@@ -301,7 +301,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
           <div class="row2">
             <div><label for="uStatus">Status</label>
               <select class="field" id="uStatus"><option value="todo">To do</option><option value="inprogress">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select></div>
-            <div><label>Due date</label><div class="date-wrap"><button class="field date-btn no-date" id="uDueBtn" type="button">No due date</button><button class="btn btn-sm date-clear" id="uDueClear" type="button" hidden aria-label="Clear due date">✕</button><input class="date-hidden" id="uDue" type="date" tabindex="-1" aria-hidden="true"/></div></div>
+            <div><label>Due date</label><div class="date-wrap"><button class="field date-btn no-date" id="uDueBtn" type="button">No due date</button><input class="date-hidden" id="uDue" type="date" tabindex="-1" aria-hidden="true"/><button class="btn btn-sm date-clear" id="uDueClear" type="button" hidden aria-label="Clear due date">✕</button></div></div>
           </div>
           <label for="uProgress">Set progress</label>
           <input id="uProgress" type="range" min="0" max="100" step="5" value="0" style="width:100%"/>
@@ -342,7 +342,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
               <select class="field" id="tPriority"><option>Normal</option><option>High</option><option>Low</option></select></div>
           </div>
           <div class="row2">
-            <div><label>Due date</label><div class="date-wrap"><button class="field date-btn no-date" id="tDueBtn" type="button">No due date</button><button class="btn btn-sm date-clear" id="tDueClear" type="button" hidden aria-label="Clear due date">✕</button><input class="date-hidden" id="tDue" type="date" tabindex="-1" aria-hidden="true"/></div></div>
+            <div><label>Due date</label><div class="date-wrap"><button class="field date-btn no-date" id="tDueBtn" type="button">No due date</button><input class="date-hidden" id="tDue" type="date" tabindex="-1" aria-hidden="true"/><button class="btn btn-sm date-clear" id="tDueClear" type="button" hidden aria-label="Clear due date">✕</button></div></div>
             <div><label for="tProgress">Progress: <span id="progOut">0%</span></label><input id="tProgress" type="range" min="0" max="100" step="5" value="0" style="width:100%;min-height:44px"/></div>
           </div>
           <label for="tTags">Tags (comma-separated)</label>
@@ -421,7 +421,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
   </div>
 
 
-  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v1.26</span> · Sheet version <span class="mono">v1</span></span></p>
+  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v1.27</span> · Sheet version <span class="mono">v1</span></span></p>
   <p class="foot-danger"><button type="button" class="link-btn" id="clearAllBtn">Remove all data</button></p>
 </div>
 
@@ -955,7 +955,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="1.26"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
+var APP_VERSION="1.27"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
 var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
@@ -1250,7 +1250,7 @@ openDB().then(async function(){
   await loadCfg(); await refresh(); initGoogle(); updateDescVisibility(); checkForUpdate();
   setTimeout(initGoogle,2500); /* GIS script loads async */
 }).catch(function(){toast("IndexedDB unavailable — this browser may be in Private mode. Data won't persist here.")});
-/* v1.26: version is small plain text next to the title (tap to check; green when an update is waiting — tap it to reload); status lives on the Sync button; the queue lives in a popup; stats cards removed; footer is one centred line with a "Remove all data" link below it (type "yes" to confirm; empties the Sheet on next sync); due dates are a button + transparent overlay input on touch devices and the native input on desktop, with the X to the right of the picker in both modes; Created column when wide; fixed column widths; counts under the filter chips; labels 14px/600; timeline is a light ruler (1px line, tick marks); description and task name edit in place from dotted boxes with tick/cross to save/cancel; both set from APP_VERSION. */
+/* v1.27: version is small plain text next to the title (tap to check; green when an update is waiting — tap it to reload); status lives on the Sync button; the queue lives in a popup; stats cards removed; footer is one centred line with a "Remove all data" link below it (type "yes" to confirm; empties the Sheet on next sync); due dates are a button + transparent overlay input on touch devices and the native input on desktop, with the X after the date input in the DOM so it sits to the right of the picker in both modes; Created column when wide; fixed column widths; counts under the filter chips; labels 14px/600; timeline is a light ruler (1px line, tick marks); description and task name edit in place from dotted boxes with tick/cross to save/cancel; both set from APP_VERSION. */
 updateSyncPill();
 })();
 </script>
