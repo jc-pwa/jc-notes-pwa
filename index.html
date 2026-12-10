@@ -73,6 +73,9 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .prog-wrap{display:flex;align-items:center;gap:8px}
 .prog-wrap .mini-bar{flex:1;min-width:56px;margin-top:0}
 .task-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.preview-good{color:#067647}
+.preview-bad{color:#b42318}
+@media (prefers-color-scheme:dark){.preview-good{color:#32d583}.preview-bad{color:#f97066}}
 .task-card-head h2{margin:0}
 .add-btn{font-size:22px;line-height:1;padding:6px 13px;min-width:44px}
 .modal-overlay{position:fixed;inset:0;background:rgba(15,42,68,.55);display:flex;align-items:flex-start;justify-content:center;padding:20px 14px;z-index:100;overflow:auto}
@@ -157,7 +160,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 .stickybar #updatePill{background:#0e7c6b;border-color:#0e7c6b;cursor:pointer}
 .stickybar .sticky-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .stickybar .dot{width:8px;height:8px}
-@media (max-width:640px){.stickybar-inner{padding:8px 12px;gap:6px 8px}#stickySyncPill{display:none}#stickyVersionBadge{display:none}.stickybar .appname{font-size:16px}.stickybar .spill{padding:5px 9px;font-size:12px}.stickybar .btn-sm{padding:7px 10px;font-size:13px;min-height:36px}.stickybar #updatePill{flex:1 1 100%;justify-content:center}}
+@media (max-width:640px){.stickybar-inner{padding:8px 12px;gap:6px 8px}.stickybar .appname{font-size:16px}.stickybar .spill{padding:5px 9px;font-size:12px}.stickybar .btn-sm{padding:7px 10px;font-size:13px;min-height:36px}.stickybar #updatePill{flex:1 1 100%;justify-content:center}}
 .kbd-note{font-size:12.5px;color:var(--muted)}
 @media (max-width:1250px){.layout{grid-template-columns:minmax(320px,1fr) 460px;grid-template-areas:"tasks detail"}}
 @media (max-width:860px){.layout{grid-template-columns:1fr;grid-template-areas:"tasks" "detail"}.stats{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr}}
@@ -168,11 +171,10 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 <body>
 <div class="stickybar" role="status" aria-label="App status">
   <div class="stickybar-inner">
-    <span class="appname">Work Tasks Journal <span class="version-badge" id="stickyVersionBadge">v1.8</span></span>
+    <span class="appname">Work Tasks Journal</span>
     <span class="statuses">
       <button type="button" class="spill" id="stickyNetPill" title="Connection status"><span class="dot" id="stickyNetDot"></span><span id="stickyNetLabel">Checking…</span></button>
       <button type="button" class="spill" id="updatePill" hidden title="A newer version is available">Update available — reload</button>
-      <span class="spill" id="stickySyncPill">Sync: local only</span>
     </span>
     <span class="sticky-actions">
       <button class="btn btn-navy btn-sm" id="syncNowBtn" type="button">Sync now</button>
@@ -235,10 +237,19 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         <div class="bar" aria-hidden="true" style="margin-top:12px"><i id="dBar" style="width:0%"></i></div>
         <p class="kbd-note" id="dProgText"></p>
 
-        <h3>Journal update</h3>
+        <div style="margin-top:14px">
+          <div class="task-card-head"><h3 style="margin:0">Journal timeline</h3><button class="btn btn-sm add-btn" id="timelineToggleBtn" type="button" aria-label="Show full timeline" title="Show full timeline">+</button></div>
+          <div id="lastUpdate" style="margin-top:8px"></div>
+          <div id="fullTimeline" hidden style="margin-top:8px">
+            <div class="timeline" id="timeline"></div>
+            <div id="timelinePager" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:4px"></div>
+          </div>
+        </div>
+
+        <div class="task-card-head" style="margin-top:18px"><h3 style="margin:0">Journal update</h3><button class="btn btn-sm" id="restoreUpdateBtn" type="button" disabled title="Restore status, due date and progress to the last saved version">Restore</button></div>
         <p class="sub">Status, due date and progress can only change here — every change is recorded in the timeline below.</p>
         <form id="updateForm">
-          <textarea class="field" id="uText" required placeholder="What happened? What's next?"></textarea>
+          <textarea class="field" id="uText" placeholder="What happened? What's next? (optional — a status, due date or progress change on its own is enough)"></textarea>
           <div class="row2">
             <div><label for="uStatus">Status</label>
               <select class="field" id="uStatus"><option value="todo">To do</option><option value="inprogress">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select></div>
@@ -247,7 +258,8 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
           <label for="uProgress">Set progress with this update (optional)</label>
           <input id="uProgress" type="range" min="0" max="100" step="5" value="0" style="width:100%"/>
           <p class="kbd-note" style="margin:2px 0 8px">Progress after update: <span id="uProgOut">— leave slider at current value to keep it</span></p>
-          <button class="btn btn-primary" type="submit" style="width:100%">Add update to journal</button>
+          <button class="btn btn-primary" id="addUpdateBtn" type="submit" style="width:100%" disabled>Add update to journal</button>
+          <p class="kbd-note" id="updatePreview" style="margin:8px 0 0">Nothing to save yet.</p>
         </form>
 
         <h3>Photos &amp; files</h3>
@@ -255,8 +267,6 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         <input class="field" id="fileInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"/>
         <div class="thumbs" id="attachList"></div>
 
-        <h3>Journal timeline</h3>
-        <div class="timeline" id="timeline"></div>
         <div id="deleteConfirm" hidden style="margin-top:10px;border:1px solid #f3c6c0;background:var(--red-bg);border-radius:10px;padding:12px">
           <p style="margin:0 0 10px;font-size:14px"><strong>Delete this task and its journal on this device?</strong><br/><span style="color:var(--muted)">If it already synced, delete its row in the Sheet too. This can't be undone.</span></p>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -317,9 +327,9 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
       <summary>Connect Google</summary>
       <div class="card-body" id="setup">
       <label for="cfgSheet">Spreadsheet ID</label>
-      <input class="field mono" id="cfgSheet" placeholder="1AbC…" autocomplete="off"/>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-        <button class="btn btn-primary btn-sm" id="saveCfgBtn" type="button" disabled>Save ID</button>
+      <div style="display:flex;gap:8px;align-items:center">
+        <input class="field mono" id="cfgSheet" placeholder="1AbC…" autocomplete="off" style="flex:1;min-width:0"/>
+        <button class="btn btn-primary btn-sm" id="saveCfgBtn" type="button" disabled style="flex:none">Save ID</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         <button class="btn btn-primary btn-sm" id="connectBtn" type="button">Connect with Google</button>
@@ -342,7 +352,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
     </details>
   </div>
 
-  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.8</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
+  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.9</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -381,7 +391,8 @@ function getByIndex(name,idx,val){return new Promise(function(res,rej){var q=sto
 
 /* ---------- State ---------- */
 var tasks=[], updatesCache={}, attachCache={}, queue=[], selectedId=null, filter="all", accessToken=null, tokenClient=null, savedSheetId="", syncing=false;
-var sortKey="due", sortDir=1; /* default: due date ascending; header click cycles asc -> desc -> back to default */
+var sortKey="due", sortDir=1;
+var timelineExpanded=false, timelinePage=0, timelineUps=[]; /* paginated, 5 per page */ /* default: due date ascending; header click cycles asc -> desc -> back to default */
 var STATUS_ORDER={todo:0,inprogress:1,blocked:2,done:3};
 var STATUS={todo:["To do","b-todo"],inprogress:["In progress","b-prog"],blocked:["Blocked","b-block"],done:["Done","b-done"]};
 
@@ -462,7 +473,11 @@ function renderList(){
   });
 }
 async function selectTask(id){
-  selectedId=id; renderList();
+  if(id===selectedId){ /* tapping the already-selected task deselects it */
+    selectedId=null; timelineExpanded=false; timelinePage=0; renderList();
+    $("detail").hidden=true; $("detailEmpty").hidden=false; return;
+  }
+  selectedId=id; timelineExpanded=false; timelinePage=0; renderList();
   var t=tasks.find(function(x){return x.id===id}); if(!t)return;
   await renderDetail(t);
 }
@@ -480,9 +495,13 @@ async function renderDetail(t){
   $("uProgress").value=t.progress; $("uProgOut").textContent="Currently "+t.progress+"% — move the slider only if this update changes it.";
   var ups=await getByIndex("updates","taskId",t.id);
   ups.sort(function(a,b){return b.createdAt-a.createdAt});
-  $("timeline").innerHTML=ups.length?ups.map(function(u){
-    return '<div class="entry"><time>'+fmtTime(u.createdAt)+' · progress '+u.progress+'%</time><p>'+esc(u.text)+'</p>'+(u.changes?'<p class="kbd-note" style="margin-top:2px">'+esc(u.changes)+'</p>':'')+'</div>';
-  }).join(""):'<p class="sub">No journal updates yet — add the first one above.</p>';
+  timelineUps=ups;
+  var lu=$("lastUpdate");
+  if(lu)lu.innerHTML=ups.length?'<div class="entry" style="padding-bottom:4px"><time>'+fmtTime(ups[0].createdAt)+' · progress '+ups[0].progress+'%</time><p>'+esc(ups[0].text)+'</p>'+(ups[0].changes?'<p class="kbd-note" style="margin-top:2px">'+esc(ups[0].changes)+'</p>':'')+'</div>':'<p class="sub">No journal updates yet — add the first one below.</p>';
+  var ft=$("fullTimeline"); if(ft)ft.hidden=!timelineExpanded;
+  var tb=$("timelineToggleBtn"); if(tb){tb.textContent=timelineExpanded?"−":"+";tb.setAttribute("aria-label",timelineExpanded?"Hide full timeline":"Show full timeline")}
+  renderTimelinePage();
+  updateUpdateFormState();
   var atts=await getByIndex("attachments","taskId",t.id);
   attachCache[t.id]=atts;
   $("attachList").innerHTML=atts.map(function(a){
@@ -490,6 +509,57 @@ async function renderDetail(t){
     return '<span class="filechip"><svg class="icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 1.5h5.5L13 5v9.5H4z" stroke="currentColor" stroke-width="1.3"/><path d="M9.5 1.5V5H13" stroke="currentColor" stroke-width="1.3"/></svg> '+esc(a.name)+(a.driveUrl?' · <a href="'+esc(a.driveUrl)+'" target="_blank" rel="noopener">Drive</a>':' · local')+'</span>';
   }).join("")||'<span class="kbd-note">No attachments yet.</span>';
 }
+function renderTimelinePage(){
+  var el=$("timeline"); if(!el)return;
+  var total=timelineUps.length, pages=Math.max(1,Math.ceil(total/5));
+  if(timelinePage>pages-1)timelinePage=pages-1; if(timelinePage<0)timelinePage=0;
+  var page=timelineUps.slice(timelinePage*5, timelinePage*5+5);
+  el.innerHTML=page.length?page.map(function(u){
+    return '<div class="entry"><time>'+fmtTime(u.createdAt)+' · progress '+u.progress+'%</time><p>'+esc(u.text)+'</p>'+(u.changes?'<p class="kbd-note" style="margin-top:2px">'+esc(u.changes)+'</p>':'')+'</div>';
+  }).join(""):'<p class="sub">No journal updates yet — add the first one below.</p>';
+  var pg=$("timelinePager"); if(!pg)return;
+  if(total<=5){pg.innerHTML="";return}
+  pg.innerHTML='<button class="btn btn-sm" id="tlPrevBtn" type="button"'+(timelinePage===0?' disabled':'')+'>Newer</button>'
+    +'<span class="kbd-note">Page '+(timelinePage+1)+' of '+pages+'</span>'
+    +'<button class="btn btn-sm" id="tlNextBtn" type="button"'+(timelinePage>=pages-1?' disabled':'')+'>Older</button>';
+  var pv=$("tlPrevBtn"); if(pv)pv.addEventListener("click",function(){timelinePage--;renderTimelinePage()});
+  var nx=$("tlNextBtn"); if(nx)nx.addEventListener("click",function(){timelinePage++;renderTimelinePage()});
+}
+if($("timelineToggleBtn"))$("timelineToggleBtn").addEventListener("click",function(){
+  timelineExpanded=!timelineExpanded;
+  var ft=$("fullTimeline"); if(ft)ft.hidden=!timelineExpanded;
+  var b=$("timelineToggleBtn"); b.textContent=timelineExpanded?"−":"+"; b.setAttribute("aria-label",timelineExpanded?"Hide full timeline":"Show full timeline"); b.title=timelineExpanded?"Hide full timeline":"Show full timeline";
+  if(timelineExpanded)renderTimelinePage();
+});
+/* 13+14. Add-update button state, Restore, and what-will-be-saved preview */
+function updateUpdateFormState(){
+  var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
+  var newStatus=$("uStatus").value, newDue=$("uDue").value, newProg=+$("uProgress").value;
+  var hasComment=!!(($("uText").value||"").trim());
+  var changedStatus=newStatus!==t.status, changedDue=newDue!==(t.due||""), changedProg=newProg!==t.progress;
+  var hasChanges=changedStatus||changedDue||changedProg;
+  var add=$("addUpdateBtn"); if(add)add.disabled=!(hasChanges||hasComment);
+  var rs=$("restoreUpdateBtn"); if(rs)rs.disabled=!hasChanges;
+  var pv=$("updatePreview"); if(!pv)return;
+  if(!hasChanges&&!hasComment){pv.innerHTML="Nothing to save yet.";return}
+  var lines=[];
+  if(changedProg)lines.push('<span class="'+(newProg<t.progress?"preview-bad":"preview-good")+'">Progress will set to '+newProg+'%</span>');
+  if(changedStatus)lines.push('<span class="preview-good">Status will change to '+(STATUS[newStatus]?STATUS[newStatus][0]:newStatus)+'</span>');
+  if(changedDue)lines.push('<span class="preview-good">Due date will change to '+fmtDate(newDue)+'</span>');
+  if(hasComment)lines.push('<span class="preview-good">Comment added</span>');
+  pv.innerHTML=lines.join("<br/>");
+}
+["uStatus","uDue","uProgress","uText"].forEach(function(id){
+  var el=$(id); if(!el)return;
+  el.addEventListener("input",updateUpdateFormState);
+  el.addEventListener("change",updateUpdateFormState);
+});
+if($("restoreUpdateBtn"))$("restoreUpdateBtn").addEventListener("click",function(){
+  var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
+  $("uStatus").value=t.status; $("uDue").value=t.due||""; $("uProgress").value=t.progress;
+  $("uProgOut").textContent="Currently "+t.progress+"% — move the slider only if this update changes it.";
+  updateUpdateFormState(); /* comment box is left untouched, as requested */
+});
 function renderQueue(){
   var el=$("queueList");
   var qd=$("queueDetails"); if(qd)qd.open=queue.length>0; /* collapsed by default; opens when there is something waiting */
@@ -508,15 +578,9 @@ function updateSyncPill(){
   else if(!connected){state="disconnected";label="Disconnected";dotClass="warn"}
   else{state="online";label="Online";dotClass="on"}
   if(sd)sd.className="dot "+dotClass;
-  if(sl)sl.textContent=label;
+  if(sl)sl.textContent="v"+APP_VERSION+" · "+label; /* status pill merged with version (item 11) */
   if(np){np.classList.toggle("clickable",state==="disconnected");np.title=state==="disconnected"?"Tap to connect Google":(state==="offline"?"No internet connection":"Google connected")}
-  var txt;
-  if(state==="offline")txt="Offline — saving locally";
-  else if(state==="disconnected")txt=queue.length?("Sync: "+queue.length+" queued — connect Google to push"):("Sync: not connected");
-  else if(queue.length)txt="Sync: "+queue.length+" pending — tap Sync now";
-  else txt="Sync: connected ✓";
-  var sp=$("stickySyncPill"); if(sp)sp.textContent=txt;
-  updateConnectButtons();
+  updateConnectButtons(); /* sync pill removed (item 10); queue count now lives in the Sync queue card */
 }
 if($("stickyNetPill"))$("stickyNetPill").addEventListener("click",function(){
   if(navigator.onLine&&!accessToken){var s=$("setupDetails");if(s){s.open=true;s.scrollIntoView({behavior:"smooth",block:"start"})}var c=$("connectBtn");if(c)c.focus()}
@@ -588,15 +652,17 @@ $("confirmDeleteBtn").addEventListener("click",async function(){
 $("updateForm").addEventListener("submit",async function(e){
   e.preventDefault();
   var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
-  var text=$("uText").value.trim(); if(!text)return;
+  var text=$("uText").value.trim(); /* comment is optional now (item 13) */
   var oldStatus=t.status, oldDue=t.due||"", oldProg=t.progress;
   var newStatus=$("uStatus").value, newDue=$("uDue").value, newProg=+$("uProgress").value;
   var changes=[];
   if(newStatus!==oldStatus)changes.push("Status: "+(STATUS[oldStatus]?STATUS[oldStatus][0]:oldStatus)+" → "+(STATUS[newStatus]?STATUS[newStatus][0]:newStatus));
   if(newDue!==oldDue)changes.push("Due: "+fmtDate(oldDue)+" → "+fmtDate(newDue));
   if(newProg!==oldProg)changes.push("Progress: "+oldProg+"% → "+newProg+"%");
-  var u={id:uid(),taskId:t.id,text:text,progress:newProg,createdAt:Date.now(),changes:changes.join(" · ")||""};
-  await put("updates",u);
+  var changesText=changes.join(" · ");
+  if(!text&&!changesText)return; /* nothing to save — the button is disabled in this case too */
+  var u={id:uid(),taskId:t.id,text:text||changesText,progress:newProg,createdAt:Date.now(),changes:text?changesText:""};
+  await put("updates",u); timelinePage=0;
   t.status=newStatus; t.due=newDue; t.progress=newProg;
   if(t.progress===100)t.status="done"; else if(t.status==="todo"&&t.progress>0)t.status="inprogress";
   t.updatedAt=Date.now(); await put("tasks",t);
@@ -651,7 +717,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="1.8"; /* app version: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8 … until a major feature update, then 2.0 */
+var APP_VERSION="1.9"; /* app version: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9 … until a major feature update, then 2.0 */
 var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
@@ -660,7 +726,7 @@ function setGoogleStatus(txt){var g=$("googleStatus");if(g)g.textContent=txt}
 function updateConnectButtons(){
   var hasSaved=!!savedSheetId;
   var fieldHas=!!(($("cfgSheet").value||"").trim());
-  var sb=$("saveCfgBtn"); if(sb)sb.disabled=!fieldHas;
+  var sb=$("saveCfgBtn"); if(sb)sb.disabled=!fieldHas||(hasSaved&&(($("cfgSheet").value||"").trim())===savedSheetId); /* grey once the shown ID is the saved one */
   var connected=!!accessToken;
   var cf=$("checkFormatBtn"); if(cf)cf.disabled=!(hasSaved&&connected);
   var ff=$("fixFormatBtn"); if(ff)ff.disabled=!(hasSaved&&connected);
@@ -914,8 +980,7 @@ openDB().then(async function(){
   await loadCfg(); await refresh(); initGoogle(); updateDescVisibility(); checkForUpdate();
   setTimeout(initGoogle,2500); /* GIS script loads async */
 }).catch(function(){toast("IndexedDB unavailable — this browser may be in Private mode. Data won't persist here.")});
-/* Version badges follow APP_VERSION, so v1.1 / 1.2 / 2.0 only ever changes in one place */
-var _vb=document.querySelectorAll("#stickyVersionBadge,#topVersionBadge");for(var _i=0;_i<_vb.length;_i++)_vb[_i].textContent="v"+APP_VERSION;
+/* Version lives in the merged status pill (v + status) and in the footer, both set from APP_VERSION. */
 updateSyncPill();
 })();
 </script>
