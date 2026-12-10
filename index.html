@@ -274,6 +274,14 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         <button class="btn btn-sm" id="disconnectBtn" type="button">Disconnect</button>
       </div>
       <p class="kbd-note" id="googleStatus" style="margin-top:10px">Google: not connected. Local journal works regardless.</p>
+      <div id="sheetFormatBox" style="margin-top:10px;border:1px solid var(--line,#d8dee6);border-radius:10px;padding:12px">
+        <p style="margin:0 0 8px;font-size:14px"><strong>Sheet format</strong> <span id="sheetFormatStatus">Not checked yet — app version 1 needs Tasks and Updates tabs.</span></p>
+        <p class="sub" id="sheetFormatDetail" style="margin:0 0 10px">Connect Google first, then check. If the Sheet is empty or in an old format, you will be asked to fix it here — nothing is changed until you tap “Format this sheet”.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-sm" id="checkFormatBtn" type="button">Check sheet format</button>
+          <button class="btn btn-primary btn-sm" id="fixFormatBtn" type="button" hidden>Format this sheet for v1</button>
+        </div>
+      </div>
       <details>
         <summary>Connection details (set up separately, stored only on this device)</summary>
         <p class="sub" style="margin-top:8px">If you have already set up a Sheet and an OAuth Client ID separately, enter them here. They are saved only in this device's IndexedDB config, never sent anywhere except Google's own APIs, and never written into this public page.</p>
@@ -574,6 +582,93 @@ $("importFile").addEventListener("change",async function(){
 /* ---------- Google config + sync ---------- */
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
+/* ---------- Sheet format, versioned (v1) ---------- */
+var SCHEMA_VERSION=1;
+var TASKS_COLS=["id","title","description","status","priority","due","progress","tags","createdAt","updatedAt"];
+var UPDATES_COLS=["id","taskId","text","progress","createdAt"];
+var META_COLS=["key","value"];
+var sheetFormat={checked:false,ok:false,version:null,issues:[],missingTabs:[],columnMap:{}};
+function sheetIdVal(){return ($("cfgSheet").value||"").trim()}
+function colLetter(n){var s="";while(n>=0){s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)-1}return s}
+async function sheetsMeta(){
+  var r=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(sheetIdVal()),{headers:{"Authorization":"Bearer "+accessToken}});
+  if(!r.ok)throw new Error("Sheets API "+r.status);
+  return r.json();
+}
+async function getHeaderRow(tab){
+  try{var j=await sheetsFetch("/values/"+encodeURIComponent(tab)+"!A1:Z1");return (j.values&&j.values[0])||[]}catch(e){return []}
+}
+async function getMetaVersion(){
+  try{var j=await sheetsFetch("/values/_meta!A1:B20");var rows=j.values||[];for(var i=0;i<rows.length;i++){if(rows[i][0]==="schemaVersion")return parseInt(rows[i][1],10)||null}return null}catch(e){return null}
+}
+async function checkSheetFormat(opts){
+  opts=opts||{};
+  var box=$("sheetFormatStatus"), det=$("sheetFormatDetail"), fix=$("fixFormatBtn");
+  if(!accessToken){if(box)box.textContent="Not checked — connect Google first.";return sheetFormat}
+  if(!sheetIdVal()){if(box)box.textContent="Not checked — add a Spreadsheet ID in Connection details first.";return sheetFormat}
+  if(box)box.textContent="Checking sheet format…";
+  try{
+    var meta=await sheetsMeta();
+    var tabs={}; (meta.sheets||[]).forEach(function(sh){tabs[sh.properties.title]=sh.properties.sheetId});
+    var issues=[], missingTabs=[];
+    ["Tasks","Updates"].forEach(function(t){if(!(t in tabs))missingTabs.push(t)});
+    var maps={}, headers={};
+    for(var ti=0;ti<["Tasks","Updates"].length;ti++){
+      var tab=["Tasks","Updates"][ti]; var expected=tab==="Tasks"?TASKS_COLS:UPDATES_COLS;
+      if(missingTabs.indexOf(tab)>=0){headers[tab]=[];maps[tab]={};continue}
+      var h=await getHeaderRow(tab); headers[tab]=h;
+      var map={}; h.forEach(function(c,i){map[c]=i});
+      maps[tab]=map;
+      if(!h.length)issues.push(tab+" tab exists but row 1 is empty");
+      else expected.forEach(function(c){if(!(c in map))issues.push(tab+" is missing column: "+c)});
+    }
+    var ver=await getMetaVersion();
+    if(ver!==null&&ver>SCHEMA_VERSION)issues.push("Sheet was formatted by a newer app (v"+ver+"). This app is v"+SCHEMA_VERSION+" — sync paused to avoid losing data.");
+    if(missingTabs.length)issues.push("Missing tab(s): "+missingTabs.join(", "));
+    if(ver===null&&!missingTabs.length&&!issues.length)issues.push("No _meta tab yet — will be added when formatting (v"+SCHEMA_VERSION+").");
+    var ok=!missingTabs.length&&issues.filter(function(i){return i.indexOf("No _meta")!==0}).length===0&&!(ver!==null&&ver>SCHEMA_VERSION);
+    sheetFormat={checked:true,ok:ok,version:ver,issues:issues,missingTabs:missingTabs,columnMap:maps,headers:headers};
+    if(box)box.textContent=ok?("Sheet format OK — v"+(ver===null?SCHEMA_VERSION:ver)+" (Tasks + Updates)") : ("Sheet needs formatting — "+issues.join("; "));
+    if(det)det.textContent=ok?"This Sheet matches the current app version. Later app versions will add missing columns instead of overwriting your data.":"Tap “Format this sheet for v"+SCHEMA_VERSION+"” to create missing tabs and headers. Existing rows are kept — missing columns are added at the end, never deleted.";
+    if(fix)fix.hidden=!(!ok&&!(ver!==null&&ver>SCHEMA_VERSION));
+    return sheetFormat;
+  }catch(err){
+    sheetFormat={checked:true,ok:false,version:null,issues:["Could not read the Sheet: "+err.message],missingTabs:[],columnMap:{}};
+    if(box)box.textContent="Could not check the Sheet — "+err.message+". Check the Sheet ID and that you signed in with an account that can open it.";
+    if(fix)fix.hidden=true;
+    return sheetFormat;
+  }
+}
+async function fixSheetFormat(){
+  if(!accessToken){toast("Connect Google first");return}
+  if(!sheetIdVal()){toast("Add your Spreadsheet ID in Connection details first");return}
+  var btn=$("fixFormatBtn"); if(btn)btn.disabled=true;
+  try{
+    var meta=await sheetsMeta();
+    var tabs={}; (meta.sheets||[]).forEach(function(sh){tabs[sh.properties.title]=sh.properties.sheetId});
+    var reqs=[];
+    ["Tasks","Updates","_meta"].forEach(function(t){if(!(t in tabs))reqs.push({addSheet:{properties:{title:t,gridProperties:{rowCount:1000,columnCount:20}}}})});
+    if(reqs.length)await sheetsFetch(":batchUpdate",{method:"POST",body:JSON.stringify({requests:reqs})});
+    // Headers: write full headers if empty, otherwise append only missing columns (backwards compatible)
+    var specs=[["Tasks",TASKS_COLS],["Updates",UPDATES_COLS],["_meta",META_COLS]];
+    for(var i=0;i<specs.length;i++){
+      var tab=specs[i][0], cols=specs[i][1];
+      var h=await getHeaderRow(tab);
+      var out;
+      if(!h.length)out=cols.slice();
+      else{out=h.slice(); cols.forEach(function(c){if(out.indexOf(c)<0)out.push(c)})}
+      var end=colLetter(out.length-1);
+      await sheetsFetch("/values/"+encodeURIComponent(tab)+"!A1:"+end+"1?valueInputOption=RAW",{method:"PUT",body:JSON.stringify({values:[out]})});
+    }
+    // Record the version in _meta, preserving any existing rows there
+    await sheetsFetch("/values/_meta!A2:B10?valueInputOption=RAW",{method:"PUT",body:JSON.stringify({values:[["schemaVersion",String(SCHEMA_VERSION)],["app","Work Tasks Journal"],["updatedAt",new Date().toISOString()]]})});
+    toast("Sheet formatted for v"+SCHEMA_VERSION+" ✓");
+    await checkSheetFormat();
+  }catch(err){toast("Could not format the Sheet — "+err.message)}
+  if(btn)btn.disabled=false;
+}
+if($("checkFormatBtn"))$("checkFormatBtn").addEventListener("click",function(){checkSheetFormat()});
+if($("fixFormatBtn"))$("fixFormatBtn").addEventListener("click",function(){fixSheetFormat()});
 function copyText(txt,msg){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast(msg)},function(){toast("Copy failed — long-press to copy manually")})}else{toast("Clipboard unavailable in this browser")}}
 if($("copyTasksHdr"))$("copyTasksHdr").addEventListener("click",function(){copyText(TASKS_HDR,"Tasks headers copied — paste into Tasks!A1")});
 if($("copyUpdatesHdr"))$("copyUpdatesHdr").addEventListener("click",function(){copyText(UPDATES_HDR,"Updates headers copied — paste into Updates!A1")});
@@ -591,7 +686,7 @@ function initGoogle(){
     client_id:cid,
     scope:"https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file",
     callback:function(resp){
-      if(resp&&resp.access_token){accessToken=resp.access_token;$("googleStatus").textContent="Google: connected ✓ Token lasts about an hour — reconnect if sync asks you to.";updateSyncPill();toast("Connected to Google — syncing queue…");syncNow();}
+      if(resp&&resp.access_token){accessToken=resp.access_token;$("googleStatus").textContent="Google: connected ✓ Token lasts about an hour — reconnect if sync asks you to.";updateSyncPill();toast("Connected to Google — checking sheet format…");checkSheetFormat().then(function(f){if(f.ok)syncNow();else toast("Sheet format needs attention — see Connect Google");});}
       else{$("googleStatus").textContent="Google: sign-in didn't return a token. Check the Client ID and that this origin is authorised."}
     }
   });
@@ -627,6 +722,8 @@ async function syncNow(){
   if(!accessToken){toast(queue.length+" change(s) queued locally. Connect Google to push them.");return}
   if(!navigator.onLine){toast("You're offline — queue kept safe for later");return}
   if(!$("cfgSheet").value.trim()){toast("Add your Spreadsheet ID in Connection details first");return}
+  var fmt=await checkSheetFormat();
+  if(!fmt.ok){toast("Sheet format needs attention — tap “Format this sheet” in Connect Google. Queue kept safely.");return}
   var done=0, failed=false;
   var snapshot=queue.slice();
   for(var i=0;i<snapshot.length;i++){
