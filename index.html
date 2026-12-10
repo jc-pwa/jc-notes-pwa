@@ -67,7 +67,7 @@ input,select,textarea{font:inherit;color:var(--ink)}
 @media (max-width:1250px){.layout.show-cal{grid-template-columns:minmax(320px,1fr) 460px;grid-template-areas:"cal cal" "tasks detail"}}
 @media (max-width:860px){.layout.show-cal{grid-template-columns:1fr;grid-template-areas:"cal" "tasks" "detail"}} /* phones: calendar first, then Tasks */
 .cal-nav{flex-wrap:wrap}
-.cal-meta{display:flex;align-items:center;gap:3px;margin-top:3px}
+.cal-meta{display:flex;align-items:center;gap:3px;margin-top:3px;white-space:nowrap}
 .cal-meta .cal-dot{margin:0}
 .cal-dot.dot-created{background:var(--teal)} /* single-class .dot-* lost to the later .cal-dot rule (equal specificity) — the double class wins */
 .cal-dot.dot-updated{background:#3b82f6}
@@ -75,16 +75,22 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .cal-legend{font-size:12px;color:var(--muted);margin-top:10px;display:flex;gap:3px;align-items:center;flex-wrap:wrap}
 .cal-legend .cal-dot{margin:0 2px 0 8px}
 .cal-legend .cal-dot:first-child{margin-left:0}
-.day-group-h{font-size:13px;margin:12px 0 6px}
+.day-group-h{display:block;width:100%;background:none;border:0;padding:0;font:inherit;font-size:13px;font-weight:700;text-align:left;cursor:pointer;color:var(--ink);margin:12px 0 6px} /* collapsible category heading */
+.day-group-h:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.day-entry{padding:8px 0;border-bottom:1px solid var(--line);cursor:pointer} /* no ruler line on the calendar list, to save space */
+.day-entry:last-child{border-bottom:0}
+.day-entry:hover{background:var(--surface2)}
+.day-entry time{font-size:12.5px;color:var(--muted);font-weight:600}
+.day-entry p{margin:3px 0 0;font-size:14.5px;white-space:pre-wrap}
 .title-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
 .seg-btn{background:none;border:0;padding:6px 12px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
 .seg-btn.active{background:var(--navy);color:#fff}
 .cal-nav{display:flex;gap:8px;align-items:center;margin-top:10px}
-.cal-range{font-weight:700;font-size:14px;margin-left:4px}
+.cal-range{font-weight:700;font-size:14px;margin-left:4px;flex:1;min-width:0} /* the range takes the free space so the nav buttons sit on the right */
 .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
 .cal-dow{font-size:11px;font-weight:700;color:var(--muted);text-align:center;padding:4px 0}
-.cal-day{border:1px solid var(--line);border-radius:10px;min-height:64px;padding:6px;text-align:left;background:var(--surface);cursor:pointer;font:inherit}
+.cal-day{border:1px solid var(--line);border-radius:10px;height:64px;overflow:hidden;padding:6px;text-align:left;background:var(--surface);cursor:pointer;font:inherit} /* fixed size for every cell, with or without a count */
 .cal-day:hover{border-color:var(--muted)}
 .cal-day.dim{opacity:.45}
 .cal-day.today{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
@@ -195,6 +201,7 @@ textarea.field{resize:vertical;min-height:74px}
 .b-block{background:var(--amber-bg);color:var(--amber)}
 .b-done{background:var(--green-bg);color:var(--green)}
 .b-over{background:var(--red-bg);color:var(--red)}
+.b-del{background:var(--red-bg);color:var(--red)} /* deleted-task status — shown only via the calendar history, never as a filter */
 .meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:9px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .bar{height:8px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:9px}
 .bar i{display:block;height:100%;background:var(--teal)}
@@ -278,10 +285,10 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         </div>
       </div>
       <div class="cal-nav">
+        <span class="cal-range" id="calRange"></span>
         <button class="btn btn-sm" id="calPrevBtn" type="button" aria-label="Previous">‹</button>
         <button class="btn btn-sm" id="calTodayBtn" type="button">Today</button>
         <button class="btn btn-sm" id="calNextBtn" type="button" aria-label="Next">›</button>
-        <span class="cal-range" id="calRange"></span>
       </div>
       <div id="calGrid"></div>
       <p class="cal-legend"><span class="cal-dot dot-created"></span>Created <span class="cal-dot dot-updated"></span>Updated <span class="cal-dot dot-deleted"></span>Deleted</p>
@@ -375,6 +382,8 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         <div style="display:flex;justify-content:flex-end;margin-top:18px">
           <button class="btn btn-danger btn-sm" id="deleteTaskBtn" type="button">Delete task</button>
         </div>
+      </div>
+      <div id="deletedDetail" hidden></div>
     </section>
 
     <!-- NEW TASK: modal, opened by the + on the Tasks card -->
@@ -472,7 +481,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
   </div>
 
 
-  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v2.2</span> · Sheet version <span class="mono">v1</span></span></p>
+  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v2.3</span> · Sheet version <span class="mono">v1</span></span></p>
   <p class="foot-danger"><button type="button" class="link-btn" id="clearAllBtn">Remove all data</button></p>
 </div>
 
@@ -487,6 +496,7 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){retur
 function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show")},2800)}
 function fmtDate(d){if(!d)return "No due date";var x=new Date(d+"T12:00:00");return x.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}
 function fmtTime(ts){return new Date(ts).toLocaleString(undefined,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}
+function fmtClock(ts){return new Date(ts).toLocaleString(undefined,{hour:"numeric",minute:"2-digit"})} /* time only — the calendar list is always for one day */
 function fmtDay(ts){if(!ts)return "";return new Date(ts).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})} /* date only, for the Created column */
 function todayStr(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function isOverdue(t){return t.due && t.status!=="done" && t.due<todayStr()}
@@ -541,6 +551,7 @@ async function refresh(){
   renderList(); renderQueue(); renderChipCounts();
   if(calVisible)renderCalendarView();
   if(selectedId){var t=tasks.find(function(x){return x.id===selectedId}); if(t){await renderDetail(t)} else {selectedId=null;$("detail").hidden=true;$("detailEmpty").hidden=false}} else {$("detail").hidden=true;$("detailEmpty").hidden=false} /* #63: no selection (e.g. after Remove all data) shows the empty state, not a stale detail */
+  if(viewingDeleted)renderDeletedDetail(viewingDeleted); else {var dd3=$("deletedDetail"); if(dd3)dd3.hidden=true}
   updateSyncPill();
 }
 function renderChipCounts(){
@@ -588,14 +599,25 @@ function jumpToSelectedPage(){ /* #41: when a task is selected, show the page it
 }
 function renderList(){
   var el=$("taskList"), list=filtered();
-  if(!tasks.length){el.innerHTML='<div class="empty"><b>No tasks yet</b>Tap + at the top of the Tasks card — it saves on this device straight away, even with no signal.</div>';return}
-  if(!list.length){el.innerHTML='<div class="empty"><b>Nothing matches</b>Try a different search or filter.</div>';return}
+  if(!tasks.length&&!viewingDeleted){el.innerHTML='<div class="empty"><b>No tasks yet</b>Tap + at the top of the Tasks card — it saves on this device straight away, even with no signal.</div>';return}
+  if(!list.length&&!viewingDeleted){el.innerHTML='<div class="empty"><b>Nothing matches</b>Try a different search or filter.</div>';return}
   var totalPages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));
   if(listPage>totalPages-1)listPage=totalPages-1; if(listPage<0)listPage=0;
   var pageList=list.slice(listPage*PAGE_SIZE,listPage*PAGE_SIZE+PAGE_SIZE);
   function ind(key){return sortKey===key?(sortDir===1?" ▲":" ▼"):""}
+  var deletedRow="";
+  if(viewingDeleted){ /* the deleted task appears in the list only via the calendar history click; Deleted is not a filter */
+    var dt=viewingDeleted.snapshot?viewingDeleted.snapshot.task:{title:viewingDeleted.title,desc:"",priority:"Normal",progress:0,due:"",createdAt:0};
+    deletedRow='<tr class="task-row sel" data-deleted="1" tabindex="0">'
+      +'<td><span class="tt">'+esc(dt.title)+'</span>'+(dt.tags?'<br/><span style="color:var(--muted);font-size:12px"># '+esc(dt.tags)+'</span>':'')+'</td>'
+      +'<td class="col-desc"><span class="desc-cell">'+esc(dt.desc||"")+'</span></td>'
+      +'<td><span class="badge b-del">Deleted</span></td>'
+      +'<td'+(dt.priority==="High"?' class="pri-high"':'')+'>'+esc(dt.priority||"Normal")+'</td>'
+      +'<td><span class="prog-wrap"><span class="mini-bar"><i style="width:'+dt.progress+'%"></i></span><span>'+dt.progress+'%</span></span></td>'
+      +'<td>'+fmtDate(dt.due)+'</td><td class="col-created">'+(dt.createdAt?fmtDay(dt.createdAt):"")+'</td></tr>';
+  }
   el.innerHTML='<table class="task-table"><thead><tr><th class="sortable" data-sort="task">Task'+ind("task")+'</th><th class="col-desc">Description</th><th class="sortable" data-sort="status">Status'+ind("status")+'</th><th class="sortable" data-sort="priority">Priority'+ind("priority")+'</th><th class="sortable" data-sort="progress">Progress'+ind("progress")+'</th><th class="sortable" data-sort="due">Due'+ind("due")+'</th><th class="sortable col-created" data-sort="created">Created'+ind("created")+'</th></tr></thead><tbody>'
-    +pageList.map(function(t){
+    +deletedRow+pageList.map(function(t){
     var st=STATUS[t.status]||STATUS.todo, over=isOverdue(t);
     return '<tr class="task-row'+(t.id===selectedId?" sel":"")+'" data-id="'+t.id+'" tabindex="0">'
       +'<td><span class="tt">'+esc(t.title)+'</span>'+(t.tags?'<br/><span style="color:var(--muted);font-size:12px"># '+esc(t.tags)+'</span>':'')+'</td>'
@@ -618,12 +640,15 @@ function renderList(){
     });
   });
   updateDescVisibility();
-  Array.prototype.forEach.call(el.querySelectorAll(".task-row"),function(r){
+  Array.prototype.forEach.call(el.querySelectorAll(".task-row:not([data-deleted])"),function(r){
     r.addEventListener("click",function(){selectTask(r.getAttribute("data-id"))});
     r.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();selectTask(r.getAttribute("data-id"))}});
   });
+  var dr=el.querySelector('tr[data-deleted="1"]');
+  if(dr){var off=function(){viewingDeleted=null;refresh()}; dr.addEventListener("click",off); dr.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();off()}})}
 }
 async function selectTask(id){
+  viewingDeleted=null; var dd2=$("deletedDetail"); if(dd2)dd2.hidden=true; /* leaving the deleted history view */
   if(id===selectedId){ /* tapping the already-selected task deselects it */
     selectedId=null; timelineExpanded=false; timelinePage=0; journalUpdateCollapsed=false; renderList();
     $("detail").hidden=true; $("detailEmpty").hidden=false; return;
@@ -927,8 +952,9 @@ $("deleteTaskBtn").addEventListener("click",function(){
 $("cancelDeleteBtn").addEventListener("click",function(){$("deleteConfirm").hidden=true});
 $("confirmDeleteBtn").addEventListener("click",async function(){
   var t=tasks.find(function(x){return x.id===selectedId}); if(!t){$("deleteConfirm").hidden=true;return}
-  await put("events",{id:uid(),type:"deleted",taskId:t.id,title:t.title,createdAt:Date.now()}); /* v2.2: keep a local record so the calendar can show deletions by day */
-  var ups=await getByIndex("updates","taskId",t.id); for(var i=0;i<ups.length;i++)await del("updates",ups[i].id);
+  var ups=await getByIndex("updates","taskId",t.id);
+  await put("events",{id:uid(),type:"deleted",taskId:t.id,title:t.title,createdAt:Date.now(),snapshot:{task:{id:t.id,title:t.title,desc:t.desc,status:t.status,priority:t.priority,due:t.due,progress:t.progress,tags:t.tags,createdAt:t.createdAt,updatedAt:t.updatedAt},updates:ups.map(function(u){return {id:u.id,text:u.text,progress:u.progress,changes:u.changes||"",createdAt:u.createdAt}})}}); /* v2.3: keep the task's full history so the calendar can still show it after deletion */
+  for(var i=0;i<ups.length;i++)await del("updates",ups[i].id);
   var atts=await getByIndex("attachments","taskId",t.id); for(var j=0;j<atts.length;j++)await del("attachments",atts[j].id);
   var qall=await getAll("queue"); var dead={}; dead[t.id]=true; /* #23: purge orphaned queue entries for the deleted task */
   ups.forEach(function(u){dead[u.id]=true}); atts.forEach(function(a){dead[a.id]=true});
@@ -1008,7 +1034,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="2.2"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
+var APP_VERSION="2.3"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
 var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
@@ -1299,7 +1325,7 @@ async function checkForUpdate(){
 }
 
 /* ---------- Calendar card (v2.2) ---------- */
-var calVisible=false, calMode="month", calCursor=new Date(), calSelected=todayStr(), calByDay={};
+var calVisible=false, calMode="month", calCursor=new Date(), calSelected=todayStr(), calByDay={}, deletedEvents={}, viewingDeleted=null, calGroupsCollapsed={created:true,updated:true,deleted:true}; /* all three groups collapsed by default */
 function keyOf(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function parseKey(k){var p=k.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
 function mondayOf(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());var off=(x.getDay()+6)%7;return new Date(x.getFullYear(),x.getMonth(),x.getDate()-off)}
@@ -1315,10 +1341,19 @@ async function renderCalendarView(){
   var allUps=await getAll("updates");
   var evs=await getAll("events");
   var byDay={};
+  deletedEvents={};
   function day(k){if(!byDay[k])byDay[k]={created:[],updated:[],deleted:[]};return byDay[k]}
-  tasks.forEach(function(t){day(keyOf(new Date(t.createdAt))).created.push(t)});
+  tasks.forEach(function(t){day(keyOf(new Date(t.createdAt))).created.push({taskId:t.id,title:t.title,createdAt:t.createdAt})});
   allUps.forEach(function(u){day(keyOf(new Date(u.createdAt))).updated.push(u)});
-  evs.forEach(function(ev){if(ev.type==="deleted")day(keyOf(new Date(ev.createdAt))).deleted.push(ev)});
+  evs.forEach(function(ev){
+    if(ev.type!=="deleted")return;
+    deletedEvents[ev.taskId]=ev;
+    day(keyOf(new Date(ev.createdAt))).deleted.push(ev);
+    if(ev.snapshot){ /* v2.3: a deleted task keeps its full history on the calendar */
+      day(keyOf(new Date(ev.snapshot.task.createdAt))).created.push({deleted:true,taskId:ev.taskId,title:ev.snapshot.task.title,createdAt:ev.snapshot.task.createdAt});
+      ev.snapshot.updates.forEach(function(u){day(keyOf(new Date(u.createdAt))).updated.push({deleted:true,taskId:ev.taskId,title:ev.snapshot.task.title,text:u.text,progress:u.progress,changes:u.changes,createdAt:u.createdAt})});
+    }
+  });
   Object.keys(byDay).forEach(function(k){
     byDay[k].created.sort(function(a,b){return b.createdAt-a.createdAt});
     byDay[k].updated.sort(function(a,b){return b.createdAt-a.createdAt});
@@ -1375,19 +1410,58 @@ function renderDayUpdates(){
   $("dayUpdatesTitle").textContent="Updates — "+fmtDay(parseKey(calSelected));
   var total=day.created.length+day.updated.length+day.deleted.length;
   if(!total){el.innerHTML='<p class="sub">No activity on this day.</p>';return}
-  function group(title,items,fn){
+  function group(key,title,items,fn){
     if(!items.length)return "";
-    return '<h4 class="day-group-h">'+title+' ('+items.length+')</h4><div class="timeline">'+items.map(fn).join("")+'</div>';
+    var open=!calGroupsCollapsed[key];
+    return '<button type="button" class="day-group-h" data-group="'+key+'">'+(open?"▾":"▸")+' '+title+' ('+items.length+')</button>'
+      +'<div class="day-group-body" data-group-body="'+key+'"'+(open?"":" hidden")+'>'+items.map(fn).join("")+'</div>';
   }
-  el.innerHTML=group("Created",day.created,function(t){
-    return '<div class="entry"><time>'+fmtTime(t.createdAt)+' · '+esc(t.title)+'</time><p>Task created</p></div>';
-  })+group("Updated",day.updated,function(u){
+  el.innerHTML=group("created","Created",day.created,function(t){
+    return '<div class="day-entry" data-task="'+t.taskId+'"'+(t.deleted?' data-deleted="1"':'')+'><time>'+fmtClock(t.createdAt)+' · '+esc(t.title)+'</time></div>';
+  })+group("updated","Updated",day.updated,function(u){
     var t=tasks.find(function(x){return x.id===u.taskId});
-    var name=t?esc(t.title):"Task";
-    return '<div class="entry"><time>'+fmtTime(u.createdAt)+' · '+name+' · progress '+u.progress+'%</time><p>'+esc(u.text)+'</p>'+(u.changes?'<p class="kbd-note" style="margin-top:2px">'+esc(u.changes)+'</p>':'')+'</div>';
-  })+group("Deleted",day.deleted,function(ev){
-    return '<div class="entry"><time>'+fmtTime(ev.createdAt)+' · '+esc(ev.title)+'</time><p>Task deleted</p></div>';
+    var name=u.title?esc(u.title):(t?esc(t.title):"Task");
+    return '<div class="day-entry" data-task="'+u.taskId+'"'+(u.deleted?' data-deleted="1"':'')+'><time>'+fmtClock(u.createdAt)+' · '+name+' · progress '+u.progress+'%</time><p>'+esc(u.text)+'</p>'+(u.changes?'<p class="kbd-note" style="margin-top:2px">'+esc(u.changes)+'</p>':'')+'</div>';
+  })+group("deleted","Deleted",day.deleted,function(ev){
+    return '<div class="day-entry" data-task="'+ev.taskId+'" data-deleted="1"><time>'+fmtClock(ev.createdAt)+' · '+esc(ev.title)+'</time></div>';
   });
+  Array.prototype.forEach.call(el.querySelectorAll(".day-group-h"),function(h){
+    h.addEventListener("click",function(){
+      var k=h.getAttribute("data-group");
+      calGroupsCollapsed[k]=!calGroupsCollapsed[k];
+      renderDayUpdates();
+    });
+  });
+  Array.prototype.forEach.call(el.querySelectorAll(".day-entry"),function(d){
+    d.addEventListener("click",function(){
+      var id=d.getAttribute("data-task");
+      if(d.getAttribute("data-deleted")==="1"){viewDeletedTask(id)}
+      else{selectTask(id); var dc=$("detailCard"); if(dc)dc.scrollIntoView({block:"nearest",behavior:"smooth"})}
+    });
+  });
+}
+function viewDeletedTask(id){
+  var ev=deletedEvents[id]; if(!ev)return;
+  viewingDeleted=ev; selectedId=null;
+  refresh();
+  var dc=$("detailCard"); if(dc)dc.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function renderDeletedDetail(ev){
+  var dd=$("deletedDetail"); if(!dd)return;
+  $("detail").hidden=true; $("detailEmpty").hidden=true; dd.hidden=false;
+  var snap=ev.snapshot, t=snap?snap.task:{title:ev.title,desc:"",status:"done",priority:"Normal",due:"",progress:0,tags:"",createdAt:0,updatedAt:0};
+  var ups=snap?snap.updates.slice().sort(function(a,b){return b.createdAt-a.createdAt}):[];
+  var h='<div class="task-card-head"><h2>'+esc(t.title)+'</h2><span class="badge b-del">Deleted</span></div>'
+    +'<p class="sub">Deleted '+fmtTime(ev.createdAt)+' · read-only record — this task is kept in the calendar history.</p>'
+    +'<p class="kbd-note">Progress '+t.progress+'% · Due '+fmtDate(t.due)+' · '+(t.priority||"Normal")+' priority'+(t.createdAt?' · Created '+fmtDay(t.createdAt):"")+'</p>';
+  if(t.desc)h+='<p style="margin-top:10px;white-space:pre-wrap">'+esc(t.desc)+'</p>';
+  if(!ups.length)h+='<p class="sub" style="margin-top:14px">'+(snap?"No journal updates were recorded for this task.":"No earlier history was recorded for this task.")+'</p>';
+  else{
+    h+='<h3 style="margin-top:16px">Journal timeline</h3><div class="timeline">'+ups.map(function(u){
+      return '<div class="entry"><time>'+fmtTime(u.createdAt)+' · progress '+u.progress+'%</time><p>'+esc(u.text)+'</p>'+(u.changes?'<p class="kbd-note" style="margin-top:2px">'+esc(u.changes)+'</p>':'')+'</div>';
+    }).join("")+'</div>';
+  }
+  dd.innerHTML=h;
 }
 Array.prototype.forEach.call(document.querySelectorAll(".seg-btn"),function(b){
   b.addEventListener("click",function(){
@@ -1412,10 +1486,10 @@ if($("calTodayBtn"))$("calTodayBtn").addEventListener("click",function(){calCurs
 
 /* ---------- Boot ---------- */
 openDB().then(async function(){
-  await loadCfg(); await refresh(); initGoogle(); updateDescVisibility(); checkForUpdate();
+  await loadCfg(); await refresh(); if(!document.documentElement.classList.contains("touch"))setCalVisible(true); /* v2.3: desktop shows the calendar by default */ initGoogle(); updateDescVisibility(); checkForUpdate();
   setTimeout(initGoogle,2500); /* GIS script loads async */
 }).catch(function(){toast("IndexedDB unavailable — this browser may be in Private mode. Data won't persist here.")});
-/* v2.2: No separate Day view — tap the title to show/hide a calendar card (phones: before the Tasks list; desktop: left of it). The calendar switches month/week/day and groups each day's activity into Created / Updated / Deleted, with a colour-coded dot per category plus a count on each day; task deletions are recorded in a local events store (IndexedDB v2) so they can be shown. The banner has no Connect button any more — connect from the Sync button when disconnected. Version is small plain text next to the title (tap to check; green when an update is waiting — tap it to reload); status lives on the Sync button; the queue lives in a popup; stats cards removed; footer is one centred line with a "Remove all data" link below it (type "yes" to confirm; empties the Sheet on next sync); due dates are a button + transparent overlay input on touch devices and the native input on desktop, with the X after the date input in the DOM so it sits to the right of the picker in both modes; Created column when wide; fixed column widths; counts under the filter chips; labels 14px/600; timeline is a light ruler (1px line, tick marks); description and task name edit in place from dotted boxes with tick/cross to save/cancel; both set from APP_VERSION. */
+/* v2.3: The calendar card's day list shows time only, its three categories collapse (all collapsed by default), created/deleted entries show no description, the list has no ruler line, and the nav buttons are small and right-aligned; calendar cells are a fixed size. The calendar shows by default on desktop. A deleted task keeps its full history: deleting snapshots the task and its updates into the deletion event, so the calendar still shows its creation and updates; clicking a history line selects the task — a deleted one appears in the task list with a Deleted status (not a filter) and a read-only detail. No separate Day view — tap the title to show/hide a calendar card (phones: before the Tasks list; desktop: left of it). The calendar switches month/week/day and groups each day's activity into Created / Updated / Deleted, with a colour-coded dot per category plus a count on each day; task deletions are recorded in a local events store (IndexedDB v2) so they can be shown. The banner has no Connect button any more — connect from the Sync button when disconnected. Version is small plain text next to the title (tap to check; green when an update is waiting — tap it to reload); status lives on the Sync button; the queue lives in a popup; stats cards removed; footer is one centred line with a "Remove all data" link below it (type "yes" to confirm; empties the Sheet on next sync); due dates are a button + transparent overlay input on touch devices and the native input on desktop, with the X after the date input in the DOM so it sits to the right of the picker in both modes; Created column when wide; fixed column widths; counts under the filter chips; labels 14px/600; timeline is a light ruler (1px line, tick marks); description and task name edit in place from dotted boxes with tick/cross to save/cancel; both set from APP_VERSION. */
 updateSyncPill();
 })();
 </script>
