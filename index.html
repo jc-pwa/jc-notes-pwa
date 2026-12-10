@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<script>try{if(("ontouchstart" in window)||navigator.maxTouchPoints>0)document.documentElement.classList.add("touch")}catch(e){}</script>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"/>
 <meta name="color-scheme" content="light dark"/>
@@ -82,6 +83,9 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .desc-box:hover{border-color:var(--muted)}
 .desc-box.desc-empty{color:var(--muted)}
 .desc-box:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
+.title-box{border:1.5px dashed var(--line);border-radius:10px;padding:6px 10px;cursor:text} /* #60: the task name is editable in place, like the description */
+.title-box:hover{border-color:var(--muted)}
+.title-box:focus-visible{outline:2px solid var(--teal);outline-offset:1px}
 .prog-wrap{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
 .prog-wrap>span:last-child{white-space:nowrap;flex:none}
 .prog-wrap .mini-bar{flex:1;min-width:56px;margin-top:0}
@@ -125,11 +129,14 @@ label{font-size:14px;font-weight:600;display:block;margin:12px 0 6px} /* #51: la
 label:first-child{margin-top:0}
 .field{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:11px 12px}
 input[type="date"].field{min-width:0} /* iOS date inputs carry a large intrinsic min-width; without this the picker overflows its column and the card */
-.date-wrap{position:relative}
-.date-btn{display:block;width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer;padding-right:34px} /* #45: the visible due-date control is a plain button */
+.date-wrap{position:relative;display:flex;gap:8px;align-items:center}
+.date-btn{display:none} /* #57: on desktop the native date input is the control, so the button stays hidden */
+html.touch .date-btn{display:block;flex:1;min-width:0;width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer;padding-right:34px} /* #45: on touch devices the visible due-date control is a plain button */
 .date-btn.no-date{color:var(--muted)}
-.date-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:28px;min-width:28px;padding:2px 6px;z-index:2} /* above the overlay input so the X stays tappable */
-.date-hidden{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;z-index:1;cursor:pointer} /* transparent overlay over the button: the tap lands on the real date input, so iOS opens the native picker */
+.date-clear{flex:0 0 auto;min-height:36px;min-width:36px;padding:2px 8px} /* desktop: sits next to the native input */
+html.touch .date-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:28px;min-width:28px;padding:2px 6px;z-index:2} /* above the overlay input so the X stays tappable */
+.date-hidden{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:11px 12px;font:inherit;color:var(--ink)} /* #57 desktop: the native input is visible — it never overflowed there and works natively */
+html.touch .date-hidden{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;padding:0;margin:0;z-index:1;cursor:pointer;flex:none} /* transparent overlay over the button: the tap lands on the real date input, so iOS opens the native picker */
 @supports (-webkit-touch-callout:none){ /* #25 root cause: Safari renders date inputs as inline-flex, which ignores width:100% on iOS (still seen on recent iOS) — the picker sizes to its content and sticks out ~25px past the card. display:flex makes it respect the width. Scoped to iOS only so desktop browsers keep their native icon placement. */
   input[type="date"].field{display:flex;align-items:center}
   input[type="date"].field::-webkit-datetime-edit-fields-wrapper{flex:1} /* date text takes the space, calendar icon stays at the right */
@@ -186,7 +193,9 @@ summary{font-weight:700;cursor:pointer;padding:8px 0}
 pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:auto;font-size:12px;line-height:1.5;max-height:300px}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 16px);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:92vw;text-align:center}
 .toast.show{opacity:1}
-.foot{display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:18px;line-height:1.6}
+.foot{display:flex;justify-content:center;align-items:baseline;gap:4px 10px;flex-wrap:nowrap;font-size:12.5px;color:var(--muted);margin-top:18px;line-height:1.6;text-align:center} /* #58: centred on one line */
+.foot>*{white-space:nowrap}
+@media (max-width:640px){.foot{flex-wrap:wrap}.foot>*{white-space:normal}} /* phones: too long for one readable line, so it wraps centred */
 .foot-ver{white-space:nowrap} /* #44: versions sit to the right of the data line */
 .version-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.02em;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;vertical-align:middle;margin-left:8px;white-space:nowrap}
 .stickybar{position:-webkit-sticky;position:sticky;top:0;z-index:50;background:var(--navy);color:#fff;padding-top:env(safe-area-inset-top,0px);box-shadow:0 2px 10px rgba(0,0,0,.18)}
@@ -252,7 +261,14 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
       <div id="detail" hidden>
         <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
           <div style="min-width:220px;flex:1">
-            <h2 id="dTitle" style="font-size:19px"></h2>
+            <h2 id="dTitle" class="title-box" role="button" tabindex="0" aria-label="Edit task name" style="font-size:19px"></h2>
+            <div id="titleEditBox" hidden style="margin-top:6px">
+              <div style="display:flex;gap:8px;align-items:center">
+                <input class="field" id="dTitleEdit" type="text" placeholder="Task name" style="flex:1;min-width:0"/>
+                <button class="btn btn-primary btn-sm" id="saveTitleBtn" type="button" aria-label="Save task name" title="Save">✓</button>
+                <button class="btn btn-sm" id="cancelTitleBtn" type="button" aria-label="Cancel" title="Cancel">✕</button>
+              </div>
+            </div>
             <p class="sub" id="dMeta" style="margin-bottom:6px"></p>
           </div>
           <span class="badge" id="dBadge"></span>
@@ -261,8 +277,8 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         <div id="descEditBox" hidden style="margin-top:8px">
           <textarea class="field" id="dDescEdit" placeholder="Task description"></textarea>
           <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-            <button class="btn btn-primary btn-sm" id="saveDescBtn" type="button">Save description</button>
-            <button class="btn btn-sm" id="cancelDescBtn" type="button">Cancel</button>
+            <button class="btn btn-primary btn-sm" id="saveDescBtn" type="button" aria-label="Save description" title="Save">✓</button>
+            <button class="btn btn-sm" id="cancelDescBtn" type="button" aria-label="Cancel" title="Cancel">✕</button>
           </div>
         </div>
         <div class="bar" aria-hidden="true" style="margin-top:12px"><i id="dBar" style="width:0%"></i></div>
@@ -390,7 +406,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
   </div>
 
 
-  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v1.24</span> · Sheet version <span class="mono">v1</span></span></p>
+  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v1.25</span> · Sheet version <span class="mono">v1</span></span></p>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -542,7 +558,7 @@ async function selectTask(id){
 }
 async function renderDetail(t){
   $("detailEmpty").hidden=true; $("detail").hidden=false; var dc=$("deleteConfirm"); if(dc)dc.hidden=true;
-  $("dTitle").textContent=t.title;
+  $("dTitle").textContent=t.title; $("dTitle").hidden=false; var tb=$("titleEditBox"); if(tb)tb.hidden=true; var ti=$("dTitleEdit"); if(ti)ti.value=t.title;
   var dd=$("dDesc"); dd.textContent=t.desc||"Add a description…"; dd.classList.toggle("desc-empty",!t.desc); dd.hidden=false;
   var st=STATUS[t.status]||STATUS.todo;
   var b=$("dBadge"); b.textContent=isOverdue(t)?"Overdue":st[0]; b.className="badge "+(isOverdue(t)?"b-over":st[1]);
@@ -655,6 +671,7 @@ function wireDateBtn(inputId,btnId,clearId){
   });
   syncDateBtn(inputId,btnId,clearId);
 }
+if(!document.documentElement.classList.contains("touch")){["uDue","tDue"].forEach(function(id){var el=$(id);if(el){el.removeAttribute("tabindex");el.removeAttribute("aria-hidden")}})} /* #57: on desktop the date input is the visible control, so it must be focusable and exposed */
 wireDateBtn("uDue","uDueBtn","uDueClear");
 wireDateBtn("tDue","tDueBtn","tDueClear");
 ["uStatus","uDue","uProgress","uText"].forEach(function(id){
@@ -788,6 +805,26 @@ $("saveDescBtn").addEventListener("click",async function(){
   await put("updates",u); await enqueue("update_add",u.id,"Task description update: "+t.title);
   await refresh(); maybeAutoSync(); toast("Description updated");
 });
+function openTitleEdit(){
+  var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
+  $("dTitleEdit").value=t.title||""; $("dTitle").hidden=true; $("titleEditBox").hidden=false; var inp=$("dTitleEdit"); inp.focus(); inp.select();
+}
+$("dTitle").addEventListener("click",openTitleEdit);
+$("dTitle").addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();openTitleEdit()}});
+$("cancelTitleBtn").addEventListener("click",function(){$("titleEditBox").hidden=true;$("dTitle").hidden=false});
+$("saveTitleBtn").addEventListener("click",async function(){
+  var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
+  var nv=$("dTitleEdit").value.trim();
+  $("titleEditBox").hidden=true; $("dTitle").hidden=false;
+  if(!nv){toast("Task name can't be empty");return}
+  if(nv===t.title){toast("Task name unchanged");return}
+  t.title=nv; t.updatedAt=Date.now(); await put("tasks",t);
+  await enqueue("task_upsert",t.id,"Task updated: "+t.title);
+  var u={id:uid(),taskId:t.id,text:"Task name update",progress:t.progress,createdAt:Date.now()};
+  await put("updates",u); await enqueue("update_add",u.id,"Task name update: "+t.title);
+  await refresh(); maybeAutoSync(); toast("Task name updated");
+});
+$("dTitleEdit").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();$("saveTitleBtn").click()}else if(e.key==="Escape"){$("cancelTitleBtn").click()}});
 $("deleteTaskBtn").addEventListener("click",function(){
   var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
   $("deleteConfirm").hidden=false; $("deleteConfirm").scrollIntoView({block:"nearest",behavior:"smooth"});
@@ -875,7 +912,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="1.24"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
+var APP_VERSION="1.25"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
 var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
@@ -1119,6 +1156,7 @@ function hasUnsavedInput(){
   for(var i=0;i<ids.length;i++){var el=$(ids[i]); if(el&&(el.value||"").trim())return true}
   var cs=$("cfgSheet"); if(cs&&(cs.value||"").trim()!==savedSheetId)return true; /* a typed-but-unsaved Sheet ID counts; the saved value itself does not */
   var de=$("descEditBox"); if(de&&!de.hidden){var d=$("dDescEdit"); var sel=tasks.find(function(x){return x.id===selectedId}); if(d&&(d.value||"")!==(sel?sel.desc||"":""))return true}
+  var te=$("titleEditBox"); if(te&&!te.hidden){var ti=$("dTitleEdit"); var sel2=tasks.find(function(x){return x.id===selectedId}); if(ti&&(ti.value||"")!==(sel2?sel2.title||"":""))return true}
   return false;
 }
 function isSafeToReload(){
@@ -1167,7 +1205,7 @@ openDB().then(async function(){
   await loadCfg(); await refresh(); initGoogle(); updateDescVisibility(); checkForUpdate();
   setTimeout(initGoogle,2500); /* GIS script loads async */
 }).catch(function(){toast("IndexedDB unavailable — this browser may be in Private mode. Data won't persist here.")});
-/* v1.24: version is small plain text next to the title (tap to check); status lives on the Sync button; the queue lives in a popup; stats cards removed; footer is one line with versions at the right; due dates are buttons with the real date input as a transparent overlay (tap opens the native picker on iOS); Created column when wide; fixed column widths; counts under the filter chips; labels 14px/600; timeline is a light ruler (1px line, tick marks); description edits in place from a dotted box; both set from APP_VERSION. */
+/* v1.25: version is small plain text next to the title (tap to check); status lives on the Sync button; the queue lives in a popup; stats cards removed; footer is one centred line; due dates are a button + transparent overlay input on touch devices and the native input on desktop; Created column when wide; fixed column widths; counts under the filter chips; labels 14px/600; timeline is a light ruler (1px line, tick marks); description and task name edit in place from dotted boxes with tick/cross to save/cancel; both set from APP_VERSION. */
 updateSyncPill();
 })();
 </script>
