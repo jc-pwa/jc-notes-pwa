@@ -360,7 +360,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
     </details>
   </div>
 
-  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.11</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
+  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.12</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -400,7 +400,7 @@ function getByIndex(name,idx,val){return new Promise(function(res,rej){var q=sto
 /* ---------- State ---------- */
 var tasks=[], updatesCache={}, attachCache={}, queue=[], selectedId=null, filter="all", accessToken=null, tokenClient=null, savedSheetId="", syncing=false;
 var sortKey="due", sortDir=1;
-var timelineExpanded=false, timelinePage=0, timelineUps=[], timelineHasLatest=false; /* paginated, 5 per page */ /* default: due date ascending; header click cycles asc -> desc -> back to default */
+var timelineExpanded=false, timelinePage=0, timelineUps=[], timelineHasLatest=false, timelineCreatedAt=null; /* paginated, 5 per page */ /* default: due date ascending; header click cycles asc -> desc -> back to default */
 var STATUS_ORDER={todo:0,inprogress:1,blocked:2,done:3};
 var STATUS={todo:["To do","b-todo"],inprogress:["In progress","b-prog"],blocked:["Blocked","b-block"],done:["Done","b-done"]};
 
@@ -505,6 +505,7 @@ async function renderDetail(t){
   ups.sort(function(a,b){return b.createdAt-a.createdAt});
   timelineUps=ups.slice(1); /* expanded timeline skips the latest update — it is already shown as the preview above */
   timelineHasLatest=ups.length>0;
+  timelineCreatedAt=t.createdAt||null; /* #17: creation entry is display-only, derived from createdAt */
   var lu=$("lastUpdate");
   if(lu)lu.innerHTML=ups.length?'<div class="entry" style="padding-bottom:4px"><time>'+fmtTime(ups[0].createdAt)+' · progress '+ups[0].progress+'%</time><p>'+esc(ups[0].text)+'</p>'+(ups[0].changes?'<p class="kbd-note" style="margin-top:2px">'+esc(ups[0].changes)+'</p>':'')+'</div>':'<p class="sub">No journal updates yet — add the first one below.</p>';
   var ft=$("fullTimeline"); if(ft)ft.hidden=!timelineExpanded;
@@ -520,10 +521,13 @@ async function renderDetail(t){
 }
 function renderTimelinePage(){
   var el=$("timeline"); if(!el)return;
-  var total=timelineUps.length, pages=Math.max(1,Math.ceil(total/5));
+  var all=timelineUps.slice(); /* expanded timeline: older updates, then the creation entry at the end (#17) */
+  if(timelineCreatedAt)all.push({created:true,createdAt:timelineCreatedAt});
+  var total=all.length, pages=Math.max(1,Math.ceil(total/5));
   if(timelinePage>pages-1)timelinePage=pages-1; if(timelinePage<0)timelinePage=0;
-  var page=timelineUps.slice(timelinePage*5, timelinePage*5+5);
+  var page=all.slice(timelinePage*5, timelinePage*5+5);
   el.innerHTML=page.length?page.map(function(u){
+    if(u.created)return '<div class="entry"><time>'+fmtTime(u.createdAt)+'</time><p>Task created</p></div>';
     return '<div class="entry"><time>'+fmtTime(u.createdAt)+' · progress '+u.progress+'%</time><p>'+esc(u.text)+'</p>'+(u.changes?'<p class="kbd-note" style="margin-top:2px">'+esc(u.changes)+'</p>':'')+'</div>';
   }).join(""):'<p class="sub">'+(timelineHasLatest?'No older updates — the latest update is shown above.':'No journal updates yet — add the first one below.')+'</p>';
   var pg=$("timelinePager"); if(!pg)return;
@@ -726,7 +730,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="1.11"; /* app version: 1.1 … 1.11 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
+var APP_VERSION="1.12"; /* app version: 1.1 … 1.12 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
 var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
