@@ -29,13 +29,13 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Hel
 a{color:var(--blue)}
 button{font:inherit;cursor:pointer}
 input,select,textarea{font:inherit;color:var(--ink)}
-.wrap{max-width:1180px;margin:0 auto;padding:14px 14px 32px}
+.wrap{max-width:none;margin:0 auto;padding:14px 20px 32px}
 .topbar{background:var(--navy);color:#fff;border-radius:16px;padding:12px 16px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
 .topbar h1{font-size:20px;margin:0;letter-spacing:-.02em;line-height:1.15}
 .topbar p{margin:2px 0 0;color:#c7d6e6;font-size:13px;max-width:560px}
 .pill{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;min-height:36px}
 .dot{width:9px;height:9px;border-radius:50%;background:#f79009;flex:none}
-.dot.on{background:#32d583}.dot.off{background:#f97066}
+.dot.on{background:#32d583}.dot.off{background:#f97066}.dot.warn{background:#f79009}
 .top-actions{display:flex;gap:8px;flex-wrap:wrap}
 .btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none}
 .btn:active{transform:translateY(1px) scale(.98)}
@@ -59,7 +59,16 @@ input,select,textarea{font:inherit;color:var(--ink)}
 @media (prefers-color-scheme:dark){.alert{background:#241c0d;border-color:#5c4a1f}}
 .alert strong{color:var(--ink)}
 .alert p{margin:3px 0 0;font-size:14px;color:var(--muted)}
-.layout{display:grid;grid-template-columns:400px 1fr;gap:14px;align-items:start}
+.layout{display:grid;grid-template-columns:380px minmax(0,1fr) 340px;grid-template-areas:"tasks detail newtask";gap:14px;align-items:start}
+.task-table{width:100%;border-collapse:collapse;font-size:14px}
+.task-table th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line)}
+.task-table td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.task-row{cursor:pointer}
+.task-row:hover{background:var(--surface2)}
+.task-row.sel{background:rgba(14,124,107,.08)}
+.task-row .tt{font-weight:600}
+.task-row .mini-bar{height:6px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:4px;min-width:70px}
+.task-row .mini-bar i{display:block;height:100%;background:var(--teal)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px}
 .card h2{font-size:16px;margin:0 0 4px;letter-spacing:-.01em}
 .card h3{font-size:14px;margin:18px 0 8px}
@@ -119,11 +128,14 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 .stickybar-inner{max-width:1180px;margin:0 auto;padding:7px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px}
 .stickybar .appname{font-weight:700;white-space:nowrap}
 .stickybar .statuses{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
-.stickybar .spill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);white-space:nowrap;font-weight:600;font-size:12.5px}
+.stickybar .spill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);white-space:nowrap;font-weight:600;font-size:12.5px;color:#fff;font:inherit}
+.stickybar .spill.clickable{cursor:pointer;border-color:rgba(255,255,255,.55)}
+.stickybar .sticky-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .stickybar .dot{width:8px;height:8px}
 @media (max-width:560px){.stickybar .spill.gstatus{display:none}}
 .kbd-note{font-size:12.5px;color:var(--muted)}
-@media (max-width:860px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr}.topbar h1{font-size:19px}}
+@media (max-width:1250px){.layout{grid-template-columns:360px minmax(0,1fr);grid-template-areas:"tasks detail" "newtask detail"}}
+@media (max-width:860px){.layout{grid-template-columns:1fr;grid-template-areas:"tasks" "detail" "newtask"}.stats{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr}}
 @media (max-width:420px){.stats{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -131,33 +143,19 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 <body>
 <div class="stickybar" role="status" aria-label="App status">
   <div class="stickybar-inner">
-    <span class="appname">Work Tasks Journal <span class="version-badge" id="stickyVersionBadge">v1.2</span></span>
+    <span class="appname">Work Tasks Journal <span class="version-badge" id="stickyVersionBadge">v1.3</span></span>
     <span class="statuses">
-      <span class="spill"><span class="dot" id="stickyNetDot"></span><span id="stickyNetLabel">Checking…</span></span>
+      <button type="button" class="spill" id="stickyNetPill" title="Connection status"><span class="dot" id="stickyNetDot"></span><span id="stickyNetLabel">Checking…</span></button>
       <span class="spill" id="stickySyncPill">Sync: local only</span>
       <span class="spill gstatus" id="stickyGoogleStatus">Google: not connected</span>
+    </span>
+    <span class="sticky-actions">
+      <button class="btn btn-navy btn-sm" id="syncNowBtn" type="button">Sync now</button>
+      <a class="btn btn-ghostlight btn-sm" href="#setup">Connect</a>
     </span>
   </div>
 </div>
 <div class="wrap">
-
-  <header class="topbar">
-    <div>
-      <h1>Work Tasks Journal <span class="version-badge" id="topVersionBadge">v1.2</span></h1>
-      <p>Tasks save on this device instantly, then sync to your own Google Sheet.</p>
-    </div>
-    <div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-        <span class="pill"><span class="dot" id="netDot"></span><span id="netLabel">Checking connection…</span></span>
-        <span class="pill" id="syncPill">Sync: local only</span>
-      </div>
-      <div class="top-actions">
-        <button class="btn btn-navy btn-sm" id="syncNowBtn" type="button">Sync now</button>
-        <a class="btn btn-ghostlight btn-sm" href="#setup">Connect Google</a>
-        <a class="btn btn-ghostlight btn-sm" href="#install">Install &amp; GitHub</a>
-      </div>
-    </div>
-  </header>
 
   <div class="stats" role="group" aria-label="Task summary">
     <div class="stat"><b id="stTotal">0</b><span>Total tasks</span></div>
@@ -169,7 +167,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 
   <div class="layout">
     <!-- LEFT: list + new task -->
-    <section class="card" aria-label="Tasks">
+    <section class="card" aria-label="Tasks" style="grid-area:tasks">
       <h2>Tasks</h2>
       <p class="sub">Saved on this device · works offline.</p>
       <div class="toolbar">
@@ -190,7 +188,70 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
       </div>
       <div id="taskList"></div>
 
-      <h3 style="margin-top:20px">＋ New task</h3>
+    </section>
+
+    <!-- RIGHT: detail -->
+    <section class="card" aria-label="Task detail" style="grid-area:detail">
+      <div id="detailEmpty" class="empty"><b>No task selected</b>Pick a task on the left — or add your first one — to see its journal timeline, update its progress, and attach photos or files.</div>
+      <div id="detail" hidden>
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
+          <div style="min-width:220px;flex:1">
+            <h2 id="dTitle" style="font-size:19px"></h2>
+            <p class="sub" id="dMeta" style="margin-bottom:6px"></p>
+          </div>
+          <span class="badge" id="dBadge"></span>
+        </div>
+        <p id="dDesc" style="margin:6px 0 0;font-size:14.5px;white-space:pre-wrap"></p>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn btn-sm" id="editDescBtn" type="button">Edit description</button>
+        </div>
+        <div id="descEditBox" hidden style="margin-top:8px">
+          <textarea class="field" id="dDescEdit" placeholder="Task description"></textarea>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn btn-primary btn-sm" id="saveDescBtn" type="button">Save description</button>
+            <button class="btn btn-sm" id="cancelDescBtn" type="button">Cancel</button>
+          </div>
+        </div>
+        <div class="bar" aria-hidden="true" style="margin-top:12px"><i id="dBar" style="width:0%"></i></div>
+        <p class="kbd-note" id="dProgText"></p>
+
+        <h3>Journal update</h3>
+        <p class="sub">Status, due date and progress can only change here — every change is recorded in the timeline below.</p>
+        <form id="updateForm">
+          <textarea class="field" id="uText" required placeholder="What happened? What's next?"></textarea>
+          <div class="row2">
+            <div><label for="uStatus">Status</label>
+              <select class="field" id="uStatus"><option value="todo">To do</option><option value="inprogress">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select></div>
+            <div><label for="uDue">Due date</label><input class="field" id="uDue" type="date"/></div>
+          </div>
+          <label for="uProgress">Set progress with this update (optional)</label>
+          <input id="uProgress" type="range" min="0" max="100" step="5" value="0" style="width:100%"/>
+          <p class="kbd-note" style="margin:2px 0 8px">Progress after update: <span id="uProgOut">— leave slider at current value to keep it</span></p>
+          <button class="btn btn-primary" type="submit" style="width:100%">Add update to journal</button>
+        </form>
+
+        <h3>Photos &amp; files</h3>
+        <p class="sub">Saved on this device · uploads to Drive when connected.</p>
+        <input class="field" id="fileInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"/>
+        <div class="thumbs" id="attachList"></div>
+
+        <h3>Journal timeline</h3>
+        <div class="timeline" id="timeline"></div>
+        <div id="deleteConfirm" hidden style="margin-top:10px;border:1px solid #f3c6c0;background:var(--red-bg);border-radius:10px;padding:12px">
+          <p style="margin:0 0 10px;font-size:14px"><strong>Delete this task and its journal on this device?</strong><br/><span style="color:var(--muted)">If it already synced, delete its row in the Sheet too. This can't be undone.</span></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-sm" id="cancelDeleteBtn" type="button">Keep task</button>
+            <button class="btn btn-sm" id="confirmDeleteBtn" type="button" style="background:var(--red);border-color:var(--red);color:#fff">Yes, delete it</button>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;margin-top:18px">
+          <button class="btn btn-danger btn-sm" id="deleteTaskBtn" type="button">Delete task</button>
+        </div>
+    </section>
+
+    <!-- NEW TASK: its own card -->
+    <section class="card" id="newTaskCard" aria-label="New task" style="grid-area:newtask">
+      <h2>New task</h2>
       <form id="taskForm">
         <label for="tTitle">Title *</label>
         <input class="field" id="tTitle" required placeholder="e.g. Q3 report — draft figures"/>
@@ -212,65 +273,12 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
       </form>
       <button class="btn btn-sm" id="demoBtn" type="button" style="margin-top:10px;width:100%">Load demo tasks</button>
     </section>
-
-    <!-- RIGHT: detail -->
-    <section class="card" aria-label="Task detail">
-      <div id="detailEmpty" class="empty"><b>No task selected</b>Pick a task on the left — or add your first one — to see its journal timeline, update its progress, and attach photos or files.</div>
-      <div id="detail" hidden>
-        <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
-          <div style="min-width:220px;flex:1">
-            <h2 id="dTitle" style="font-size:19px"></h2>
-            <p class="sub" id="dMeta" style="margin-bottom:6px"></p>
-          </div>
-          <span class="badge" id="dBadge"></span>
-        </div>
-        <p id="dDesc" style="margin:6px 0 0;font-size:14.5px;white-space:pre-wrap"></p>
-        <div class="bar" aria-hidden="true"><i id="dBar" style="width:0%"></i></div>
-        <p class="kbd-note" id="dProgText"></p>
-
-        <div class="row2">
-          <div><label for="dStatus">Status</label>
-            <select class="field" id="dStatus"><option value="todo">To do</option><option value="inprogress">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select></div>
-          <div><label for="dDue">Due date</label><input class="field" id="dDue" type="date"/></div>
-        </div>
-        <label for="dProgress">Progress: <span id="dProgOut">0%</span></label>
-        <input id="dProgress" type="range" min="0" max="100" step="5" style="width:100%"/>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
-          <button class="btn btn-primary btn-sm" id="saveDetailBtn" type="button">Save changes</button>
-          <button class="btn btn-danger btn-sm" id="deleteTaskBtn" type="button">Delete task</button>
-        </div>
-        <div id="deleteConfirm" hidden style="margin-top:10px;border:1px solid #f3c6c0;background:var(--red-bg);border-radius:10px;padding:12px">
-          <p style="margin:0 0 10px;font-size:14px"><strong>Delete this task and its journal on this device?</strong><br/><span style="color:var(--muted)">If it already synced, delete its row in the Sheet too. This can't be undone.</span></p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-sm" id="cancelDeleteBtn" type="button">Keep task</button>
-            <button class="btn btn-sm" id="confirmDeleteBtn" type="button" style="background:var(--red);border-color:var(--red);color:#fff">Yes, delete it</button>
-          </div>
-        </div>
-
-        <h3>Journal update</h3>
-        <form id="updateForm">
-          <textarea class="field" id="uText" required placeholder="What happened? What's next?"></textarea>
-          <label for="uProgress">Set progress with this update (optional)</label>
-          <input id="uProgress" type="range" min="0" max="100" step="5" value="0" style="width:100%"/>
-          <p class="kbd-note" style="margin:2px 0 8px">Progress after update: <span id="uProgOut">— leave slider at current value to keep it</span></p>
-          <button class="btn btn-primary" type="submit" style="width:100%">Add update to journal</button>
-        </form>
-
-        <h3>Photos &amp; files</h3>
-        <p class="sub">Saved on this device · uploads to Drive when connected.</p>
-        <input class="field" id="fileInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"/>
-        <div class="thumbs" id="attachList"></div>
-
-        <h3>Journal timeline</h3>
-        <div class="timeline" id="timeline"></div>
-      </div>
-    </section>
   </div>
 
   <div class="grid2">
     <section class="card" aria-label="Sync queue">
       <h2>Sync queue</h2>
-      <p class="sub" id="queueSub">Changes waiting to reach Google Sheets. Nothing is lost offline — the queue drains automatically when you're online and connected.</p>
+      <p class="sub" id="queueSub">Changes waiting to sync.</p>
       <div id="queueList"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         <button class="btn btn-sm" id="exportJsonBtn" type="button">Download backup (JSON)</button>
@@ -290,7 +298,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
       </div>
       <p class="kbd-note" id="googleStatus" style="margin-top:10px">Google: not connected. Local journal works regardless.</p>
       <div id="sheetFormatBox" style="margin-top:10px;border:1px solid var(--line,#d8dee6);border-radius:10px;padding:12px">
-        <p style="margin:0 0 8px;font-size:14px"><strong>Sheet format</strong> <span id="sheetFormatStatus">Not checked yet — sheet format v1 (app v1.2) needs Tasks and Updates tabs.</span></p>
+        <p style="margin:0 0 8px;font-size:14px"><strong>Sheet format</strong> <span id="sheetFormatStatus">Not checked yet — sheet format v1 (app v1.3) needs Tasks and Updates tabs.</span></p>
         <p class="sub" id="sheetFormatDetail" style="margin:0 0 10px">Connect Google first, then check. If the Sheet is empty or in an old format, you will be asked to fix it here — nothing is changed until you tap “Format this sheet”.</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button class="btn btn-sm" id="checkFormatBtn" type="button">Check sheet format</button>
@@ -313,50 +321,10 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
           <button class="btn btn-primary btn-sm" id="saveCfgBtn" type="button">Save IDs on this device</button>
         </div>
       </details>
-      <details>
-        <summary>How sync behaves (conflicts, limits)</summary>
-        <p class="sub" style="margin-top:8px">Sync appends/updates rows keyed by task ID, last-write-wins by <code>updatedAt</code>. If you edit the same task on iPhone and iPad while both are offline, the later timestamp wins — the journal timeline keeps every update from both devices, so nothing in the journal itself is lost. Sheets suits a personal journal (hundreds–thousands of rows); Google may rate-limit very large bulk syncs, in which case the queue simply retries next time. While the OAuth app is in Google's “testing” mode, only test users you added can sign in — that's fine for a personal app.</p>
-      </details>
     </section>
   </div>
 
-  <section class="card" id="install" style="margin-top:14px" aria-label="Install and hosting">
-    <details>
-    <summary>Install on iPhone / iPad &amp; GitHub Pages</summary>
-    <p class="sub" style="margin-top:8px">Host this file on GitHub Pages — public code does <em>not</em> make your Sheet public.</p>
-    <div class="grid2" style="margin-top:0">
-      <div>
-        <h3 style="margin-top:4px">Add to Home Screen (Safari)</h3>
-        <ol style="margin:0;padding-left:20px;font-size:14px;color:var(--muted)">
-          <li style="margin-bottom:6px">Open your GitHub Pages address in <b>Safari</b> (not Chrome) and sign in to Google once, online, if you want sync.</li>
-          <li style="margin-bottom:6px">Tap <b>Share → Add to Home Screen → Add</b>.</li>
-          <li style="margin-bottom:6px">Open it from the home screen once while online so the shell and your data cache — after that it opens and saves offline.</li>
-          <li>Repeat on iPad mini with the same Google account to sync both devices through your Sheet.</li>
-        </ol>
-        <h3>What “offline” really covers</h3>
-        <p class="sub">Opening the app, adding/editing tasks, journal updates, search, filters and photo attachments all work with no connection. Google sign-in, the first ever load, and the actual push to Sheets/Drive need internet — queued changes send themselves when it returns.</p>
-      </div>
-      <div>
-        <h3 style="margin-top:4px">GitHub Pages — 5 steps</h3>
-        <ol style="margin:0;padding-left:20px;font-size:14px;color:var(--muted)">
-          <li style="margin-bottom:6px">Create a free GitHub account.</li>
-          <li style="margin-bottom:6px">New public repository, e.g. <code>work-tasks-journal</code>.</li>
-          <li style="margin-bottom:6px">Upload <code>index.html</code> (this file — use “Download this page” below), plus the <code>manifest.json</code> and <code>sw.js</code> from the buttons below.</li>
-          <li style="margin-bottom:6px">Repo → Settings → Pages → Deploy from branch → <code>main</code> / root → Save.</li>
-          <li>Add this site's origin to your OAuth client when you set it up separately, then open the site and connect.</li>
-        </ol>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-          <button class="btn btn-sm" id="dlManifest" type="button">Download manifest.json</button>
-          <button class="btn btn-sm" id="dlSw" type="button">Download sw.js</button>
-          <button class="btn btn-sm" id="dlSelf" type="button">Download this page (index.html)</button>
-        </div>
-        <p class="kbd-note">The service worker in sw.js caches the app shell (cache-first) so repeat opens work offline. In this Muse preview a service worker can't be registered at the right scope, so offline here relies on IndexedDB data + the browser cache — on GitHub Pages you get the full PWA behaviour.</p>
-      </div>
-    </div>
-    </details>
-  </section>
-
-  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.2</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
+  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.3</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -437,19 +405,20 @@ function filtered(){
 }
 function renderList(){
   var el=$("taskList"), list=filtered();
-  if(!tasks.length){el.innerHTML='<div class="empty"><b>No tasks yet</b>Add your first task below — it saves on this device straight away, even with no signal.</div>';return}
+  if(!tasks.length){el.innerHTML='<div class="empty"><b>No tasks yet</b>Add your first task in the New task card — it saves on this device straight away, even with no signal.</div>';return}
   if(!list.length){el.innerHTML='<div class="empty"><b>Nothing matches</b>Try a different search or filter.</div>';return}
-  el.innerHTML=list.map(function(t){
+  el.innerHTML='<table class="task-table"><thead><tr><th>Task</th><th>Status</th><th>Progress</th><th>Due</th></tr></thead><tbody>'
+    +list.map(function(t){
     var st=STATUS[t.status]||STATUS.todo, over=isOverdue(t);
-    return '<button type="button" class="task'+(t.id===selectedId?" sel":"")+'" data-id="'+t.id+'">'
-      +'<span class="task-top"><h3>'+esc(t.title)+'</h3><span class="badge '+(over?"b-over":st[1])+'">'+(over?"Overdue":st[0])+'</span></span>'
-      +(t.desc?'<p>'+esc(t.desc)+'</p>':'')
-      +'<span class="bar"><i style="width:'+t.progress+'%"></i></span>'
-      +'<span class="meta"><span>'+t.progress+'% done</span><span>Due: '+fmtDate(t.due)+'</span>'+(t.priority&&t.priority!=="Normal"?'<span>'+esc(t.priority)+' priority</span>':'')+(t.tags?'<span># '+esc(t.tags)+'</span>':'')+'</span>'
-      +'</button>';
-  }).join("");
-  Array.prototype.forEach.call(el.querySelectorAll(".task"),function(b){
-    b.addEventListener("click",function(){selectTask(b.getAttribute("data-id"))});
+    return '<tr class="task-row'+(t.id===selectedId?" sel":"")+'" data-id="'+t.id+'" tabindex="0">'
+      +'<td><span class="tt">'+esc(t.title)+'</span>'+(t.tags?'<br/><span style="color:var(--muted);font-size:12px"># '+esc(t.tags)+'</span>':'')+'</td>'
+      +'<td><span class="badge '+(over?"b-over":st[1])+'">'+(over?"Overdue":st[0])+'</span></td>'
+      +'<td><span>'+t.progress+'%</span><span class="mini-bar"><i style="width:'+t.progress+'%"></i></span></td>'
+      +'<td style="white-space:nowrap">'+fmtDate(t.due)+'</td></tr>';
+  }).join("")+'</tbody></table>';
+  Array.prototype.forEach.call(el.querySelectorAll(".task-row"),function(r){
+    r.addEventListener("click",function(){selectTask(r.getAttribute("data-id"))});
+    r.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();selectTask(r.getAttribute("data-id"))}});
   });
 }
 async function selectTask(id){
@@ -465,13 +434,14 @@ async function renderDetail(t){
   var b=$("dBadge"); b.textContent=isOverdue(t)?"Overdue":st[0]; b.className="badge "+(isOverdue(t)?"b-over":st[1]);
   $("dMeta").textContent="Created "+fmtTime(t.createdAt)+" · Updated "+fmtTime(t.updatedAt)+(t.tags?" · Tags: "+t.tags:"");
   $("dBar").style.width=t.progress+"%";
-  $("dProgText").textContent=t.progress+"% complete · Due "+fmtDate(t.due)+" · "+(t.priority||"Normal")+" priority";
-  $("dStatus").value=t.status; $("dDue").value=t.due||""; $("dProgress").value=t.progress; $("dProgOut").textContent=t.progress+"%";
+  $("dProgText").textContent=(STATUS[t.status]?STATUS[t.status][0]:"To do")+" · "+t.progress+"% complete · Due "+fmtDate(t.due)+" · "+(t.priority||"Normal")+" priority";
+  var eb=$("descEditBox"); if(eb)eb.hidden=true; var de=$("dDescEdit"); if(de)de.value=t.desc||"";
+  $("uStatus").value=t.status; $("uDue").value=t.due||"";
   $("uProgress").value=t.progress; $("uProgOut").textContent="Currently "+t.progress+"% — move the slider only if this update changes it.";
   var ups=await getByIndex("updates","taskId",t.id);
   ups.sort(function(a,b){return b.createdAt-a.createdAt});
   $("timeline").innerHTML=ups.length?ups.map(function(u){
-    return '<div class="entry"><time>'+fmtTime(u.createdAt)+' · progress '+u.progress+'%</time><p>'+esc(u.text)+'</p></div>';
+    return '<div class="entry"><time>'+fmtTime(u.createdAt)+' · progress '+u.progress+'%</time><p>'+esc(u.text)+'</p>'+(u.changes?'<p class="kbd-note" style="margin-top:2px">'+esc(u.changes)+'</p>':'')+'</div>';
   }).join(""):'<p class="sub">No journal updates yet — add the first one above.</p>';
   var atts=await getByIndex("attachments","taskId",t.id);
   attachCache[t.id]=atts;
@@ -489,25 +459,31 @@ function renderQueue(){
   updateSyncPill();
 }
 function updateSyncPill(){
-  var on=navigator.onLine;
-  $("netDot").className="dot "+(on?"on":"off");
-  $("netLabel").textContent=on?"Online":"Offline — saving locally";
-  var sd=$("stickyNetDot"); if(sd)sd.className="dot "+(on?"on":"off");
-  var sl=$("stickyNetLabel"); if(sl)sl.textContent=on?"Online":"Offline";
-  var pill=$("syncPill");
+  /* Red = no internet. Orange = internet up, Google not connected/configured. Green = both up. */
+  var on=navigator.onLine, connected=!!accessToken;
+  var sd=$("stickyNetDot"), sl=$("stickyNetLabel"), np=$("stickyNetPill");
+  var state, label, dotClass;
+  if(!on){state="offline";label="Offline";dotClass="off"}
+  else if(!connected){state="disconnected";label="Disconnected";dotClass="warn"}
+  else{state="online";label="Online";dotClass="on"}
+  if(sd)sd.className="dot "+dotClass;
+  if(sl)sl.textContent=label;
+  if(np){np.classList.toggle("clickable",state==="disconnected");np.title=state==="disconnected"?"Tap to connect Google":(state==="offline"?"No internet connection":"Google connected")}
   var txt;
-  if(accessToken&&queue.length) txt="Sync: "+queue.length+" pending — tap Sync now";
-  else if(accessToken) txt="Sync: connected to Google ✓";
-  else if(queue.length) txt="Sync: "+queue.length+" queued (connect Google to push)";
-  else txt="Sync: local only";
-  pill.textContent=txt;
+  if(state==="offline")txt="Offline — saving locally";
+  else if(state==="disconnected")txt=queue.length?("Sync: "+queue.length+" queued — connect Google to push"):("Sync: not connected");
+  else if(queue.length)txt="Sync: "+queue.length+" pending — tap Sync now";
+  else txt="Sync: connected ✓";
   var sp=$("stickySyncPill"); if(sp)sp.textContent=txt;
   var g=$("googleStatus"), sg=$("stickyGoogleStatus"); if(g&&sg)sg.textContent=g.textContent;
 }
+if($("stickyNetPill"))$("stickyNetPill").addEventListener("click",function(){
+  if(navigator.onLine&&!accessToken){var s=$("setup");if(s)s.scrollIntoView({behavior:"smooth",block:"start"});var c=$("connectBtn");if(c)c.focus()}
+  else if(!navigator.onLine)toast("You're offline — everything keeps saving locally");
+});
 
 /* ---------- Task actions ---------- */
 $("tProgress").addEventListener("input",function(){$("progOut").textContent=this.value+"%"});
-$("dProgress").addEventListener("input",function(){$("dProgOut").textContent=this.value+"%"});
 $("uProgress").addEventListener("input",function(){$("uProgOut").textContent="Will set progress to "+this.value+"% with this update."});
 $("search").addEventListener("input",renderList);
 $("sortSel").addEventListener("change",renderList);
@@ -526,13 +502,21 @@ $("taskForm").addEventListener("submit",async function(e){
   e.target.reset(); $("tProgress").value=0; $("progOut").textContent="0%";
   selectedId=t.id; await refresh(); toast(navigator.onLine?"Task saved":"Task saved offline — will sync later ✓");
 });
-$("saveDetailBtn").addEventListener("click",async function(){
+$("editDescBtn").addEventListener("click",function(){
   var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
-  t.status=$("dStatus").value; t.due=$("dDue").value; t.progress=+$("dProgress").value;
-  if(t.status==="done")t.progress=100;
-  t.updatedAt=Date.now();
-  await put("tasks",t); await enqueue("task_upsert",t.id,"Task updated: "+t.title);
-  await refresh(); toast("Changes saved on this device");
+  $("dDescEdit").value=t.desc||""; $("descEditBox").hidden=false; $("dDescEdit").focus();
+});
+$("cancelDescBtn").addEventListener("click",function(){$("descEditBox").hidden=true});
+$("saveDescBtn").addEventListener("click",async function(){
+  var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
+  var nv=$("dDescEdit").value.trim();
+  $("descEditBox").hidden=true;
+  if(nv===(t.desc||"")){toast("Description unchanged");return}
+  t.desc=nv; t.updatedAt=Date.now(); await put("tasks",t);
+  await enqueue("task_upsert",t.id,"Task updated: "+t.title);
+  var u={id:uid(),taskId:t.id,text:"Task description update",progress:t.progress,createdAt:Date.now()};
+  await put("updates",u); await enqueue("update_add",u.id,"Task description update: "+t.title);
+  await refresh(); toast("Description updated");
 });
 $("deleteTaskBtn").addEventListener("click",function(){
   var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
@@ -551,10 +535,17 @@ $("confirmDeleteBtn").addEventListener("click",async function(){
 $("updateForm").addEventListener("submit",async function(e){
   e.preventDefault();
   var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
-  var u={id:uid(),taskId:t.id,text:$("uText").value.trim(),progress:+$("uProgress").value,createdAt:Date.now()};
-  if(!u.text)return;
+  var text=$("uText").value.trim(); if(!text)return;
+  var oldStatus=t.status, oldDue=t.due||"", oldProg=t.progress;
+  var newStatus=$("uStatus").value, newDue=$("uDue").value, newProg=+$("uProgress").value;
+  var changes=[];
+  if(newStatus!==oldStatus)changes.push("Status: "+(STATUS[oldStatus]?STATUS[oldStatus][0]:oldStatus)+" → "+(STATUS[newStatus]?STATUS[newStatus][0]:newStatus));
+  if(newDue!==oldDue)changes.push("Due: "+fmtDate(oldDue)+" → "+fmtDate(newDue));
+  if(newProg!==oldProg)changes.push("Progress: "+oldProg+"% → "+newProg+"%");
+  var u={id:uid(),taskId:t.id,text:text,progress:newProg,createdAt:Date.now(),changes:changes.join(" · ")||""};
   await put("updates",u);
-  t.progress=u.progress; if(t.progress===100)t.status="done"; else if(t.status==="todo"&&t.progress>0)t.status="inprogress";
+  t.status=newStatus; t.due=newDue; t.progress=newProg;
+  if(t.progress===100)t.status="done"; else if(t.status==="todo"&&t.progress>0)t.status="inprogress";
   t.updatedAt=Date.now(); await put("tasks",t);
   await enqueue("update_add",u.id,"Journal update: "+t.title);
   $("uText").value=""; await refresh(); toast("Journal update added");
@@ -606,7 +597,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="1.2"; /* app version: 1.1, 1.2, 1.3 … until a major feature update, then 2.0 */
+var APP_VERSION="1.3"; /* app version: 1.1, 1.2, 1.3 … until a major feature update, then 2.0 */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
 function setGoogleStatus(txt){var g=$("googleStatus");if(g)g.textContent=txt;var s=$("stickyGoogleStatus");if(s)s.textContent=txt}
@@ -790,16 +781,6 @@ window.addEventListener("online",function(){updateSyncPill(); if(accessToken)syn
 window.addEventListener("offline",function(){updateSyncPill(); toast("You're offline — everything keeps saving locally")});
 
 /* ---------- PWA file downloads ---------- */
-$("dlManifest").addEventListener("click",function(){
-  download("manifest.json",JSON.stringify({name:"Work Tasks Journal",short_name:"Tasks Journal",start_url:".",display:"standalone",background_color:"#0f2a44",theme_color:"#0f2a44",icons:[{src:"icon-192.png",sizes:"192x192",type:"image/png"},{src:"icon-512.png",sizes:"512x512",type:"image/png"}]},null,2),"application/json");
-});
-$("dlSw").addEventListener("click",function(){
-  download("sw.js","const C='wtj-v1';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./manifest.json'])).then(()=>self.skipWaiting()))});self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim())});self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(n=>{const cl=n.clone();caches.open(C).then(c=>c.put(e.request,cl));return n}).catch(()=>caches.match('./index.html'))))});","text/javascript");
-});
-$("dlSelf").addEventListener("click",function(){
-  download("index.html","<!doctype html>\n"+document.documentElement.outerHTML,"text/html");
-  toast("Save it as index.html in your GitHub repo");
-});
 
 /* ---------- Boot ---------- */
 openDB().then(async function(){
