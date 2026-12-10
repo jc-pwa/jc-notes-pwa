@@ -62,6 +62,33 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .alert strong{color:var(--ink)}
 .alert p{margin:3px 0 0;font-size:14px;color:var(--muted)}
 .layout{display:grid;grid-template-columns:minmax(360px,1fr) 520px;grid-template-areas:"tasks detail";gap:14px;align-items:start}
+.title-btn{background:none;border:0;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:2px 4px;text-align:left} /* #66: the title switches between Task view and Day view */
+.title-btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.view-chip{font-size:11px;font-weight:600;color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.day-layout{display:grid;grid-template-columns:minmax(320px,1fr) 520px;gap:14px;align-items:start} /* #66: Day view — simplified task list + calendar */
+@media (max-width:1250px){.day-layout{grid-template-columns:minmax(320px,1fr) 460px}}
+@media (max-width:860px){.day-layout{grid-template-columns:1fr}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.seg-btn{background:none;border:0;padding:6px 12px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg-btn.active{background:var(--navy);color:#fff}
+.cal-nav{display:flex;gap:8px;align-items:center;margin-top:10px}
+.cal-range{font-weight:700;font-size:14px;margin-left:4px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
+.cal-dow{font-size:11px;font-weight:700;color:var(--muted);text-align:center;padding:4px 0}
+.cal-day{border:1px solid var(--line);border-radius:10px;min-height:64px;padding:6px;text-align:left;background:var(--surface);cursor:pointer;font:inherit}
+.cal-day:hover{border-color:var(--muted)}
+.cal-day.dim{opacity:.45}
+.cal-day.today{border-color:var(--teal);box-shadow:inset 0 0 0 1px var(--teal)}
+.cal-day.sel{background:var(--navy);color:#fff;border-color:var(--navy)}
+.cal-day.sel .cal-count,.cal-day.sel .cal-snip{color:rgba(255,255,255,.85)}
+.cal-num{font-size:13px;font-weight:700;display:block}
+.cal-count{font-size:11px;color:var(--muted);white-space:nowrap}
+.cal-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--teal);margin:4px 4px 0 0}
+.cal-snip{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day-table th:nth-child(2),.day-table td:nth-child(2){width:110px}
+.day-table th:nth-child(3),.day-table td:nth-child(3){width:110px}
+.day-table th:nth-child(4),.day-table td:nth-child(4){width:110px}
+@media (max-width:640px){.day-table th:nth-child(2),.day-table td:nth-child(2){width:87px}.day-table th:nth-child(3),.day-table td:nth-child(3){width:60px}.day-table th:nth-child(4),.day-table td:nth-child(4){width:69px}}
 .task-table{width:100%;border-collapse:collapse;font-size:14px;table-layout:fixed}
 #taskList{overflow-x:auto}
 .task-table td{overflow-wrap:anywhere}
@@ -225,12 +252,11 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 <body>
 <div class="stickybar" role="status" aria-label="App status">
   <div class="stickybar-inner">
-    <span class="appname">Work Tasks Journal <button type="button" class="ver-btn" id="versionBtn" title="Tap to check for updates">v1.19</button></span>
+    <span class="appname"><button type="button" class="title-btn" id="viewTitleBtn" title="Switch to Day view">Work Tasks Journal</button> <button type="button" class="ver-btn" id="versionBtn" title="Tap to check for updates">v2.1</button> <span class="view-chip" id="viewChip">Task view</span></span>
     <span class="statuses">
     </span>
     <span class="sticky-actions">
       <button class="btn btn-navy btn-sm sync-btn" id="syncNowBtn" type="button" aria-label="Sync now"><span class="dot" id="syncDot"></span><svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 1.5v3h-3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="btn-label" id="syncNowLabel">Sync now</span><span class="sync-badge" id="syncBadge" hidden>0</span></button>
-      <button class="btn btn-ghostlight btn-sm" id="connectAnchor" type="button" aria-label="Connect Google"><svg class="btn-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6.5 9.5a3 3 0 0 0 4.2 0l2-2a3 3 0 1 0-4.2-4.2l-1 1M9.5 6.5a3 3 0 0 0-4.2 0l-2 2a3 3 0 1 0 4.2 4.2l1-1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span class="btn-label">Connect</span></button>
     </span>
   </div>
 </div>
@@ -257,7 +283,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
     </section>
 
     <!-- RIGHT: detail -->
-    <section class="card" aria-label="Task detail" style="grid-area:detail">
+    <section class="card" id="detailCard" aria-label="Task detail" style="grid-area:detail">
       <div id="detailEmpty" class="empty"><b>No task selected</b>Pick a task — or add your first one — to see its journal timeline, update its progress, and attach photos or files.</div>
       <div id="detail" hidden>
         <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
@@ -354,7 +380,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
     </div>
   </div>
 
-    <!-- CONNECT GOOGLE: modal, opened by the Connect button in the banner -->
+    <!-- CONNECT GOOGLE: modal, opened from the Sync button when disconnected (#65: no banner Connect button any more) -->
     <div class="modal-overlay" id="connectModal" hidden>
       <section class="card modal-card" aria-label="Connect Google">
         <div class="task-card-head"><h2>Connect Google</h2><button class="btn btn-sm" id="closeConnectBtn" type="button" aria-label="Close">✕</button></div>
@@ -421,7 +447,51 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
   </div>
 
 
-  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v1.27</span> · Sheet version <span class="mono">v1</span></span></p>
+  <div id="dayView" hidden>
+    <div class="day-layout">
+      <!-- LEFT: simplified task list -->
+      <section class="card" aria-label="Tasks">
+        <div class="task-card-head"><h2>Tasks</h2></div>
+        <p class="sub">Tap a task to add a quick update to it.</p>
+        <div class="task-list-scroll"><table class="task-table day-table" id="dayTaskTable">
+          <thead><tr><th>Task</th><th>Status</th><th>Progress</th><th>Due</th></tr></thead>
+          <tbody id="dayTaskBody"></tbody>
+        </table></div>
+        <p class="sub" id="dayTaskEmpty" hidden>No tasks yet — add your first one in Task view.</p>
+      </section>
+      <!-- RIGHT: calendar -->
+      <section class="card" aria-label="Calendar">
+        <div class="task-card-head"><h2>Calendar</h2>
+          <div class="seg" role="group" aria-label="Calendar view">
+            <button class="seg-btn active" data-cal="month" type="button">Month</button>
+            <button class="seg-btn" data-cal="week" type="button">Week</button>
+            <button class="seg-btn" data-cal="day" type="button">Day</button>
+          </div>
+        </div>
+        <div class="cal-nav">
+          <button class="btn btn-sm" id="calPrevBtn" type="button" aria-label="Previous">‹</button>
+          <button class="btn btn-sm" id="calTodayBtn" type="button">Today</button>
+          <button class="btn btn-sm" id="calNextBtn" type="button" aria-label="Next">›</button>
+          <span class="cal-range" id="calRange"></span>
+        </div>
+        <div id="calGrid"></div>
+        <h3 style="margin-top:16px" id="dayUpdatesTitle">Updates</h3>
+        <div id="dayUpdates"></div>
+        <h3 style="margin-top:16px">Quick update</h3>
+        <form id="quickForm">
+          <label for="qTask">Task</label>
+          <select class="field" id="qTask"></select>
+          <label for="qText">Update</label>
+          <textarea class="field" id="qText" placeholder="What happened? What's next?"></textarea>
+          <label for="qProgress">Progress: <span id="qProgOut">0%</span></label>
+          <input id="qProgress" type="range" min="0" max="100" step="5" value="0" style="width:100%;min-height:44px"/>
+          <button class="btn btn-primary" id="qAddBtn" type="submit" style="width:100%;margin-top:8px" disabled>Add update</button>
+        </form>
+      </section>
+    </div>
+  </div>
+
+  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v2.1</span> · Sheet version <span class="mono">v1</span></span></p>
   <p class="foot-danger"><button type="button" class="link-btn" id="clearAllBtn">Remove all data</button></p>
 </div>
 
@@ -487,6 +557,7 @@ async function refresh(){
   queue=await getAll("queue");
   queue.sort(function(a,b){return a.createdAt-b.createdAt});
   renderList(); renderQueue(); renderChipCounts();
+  if(currentView==="day")renderDayView();
   if(selectedId){var t=tasks.find(function(x){return x.id===selectedId}); if(t){await renderDetail(t)} else {selectedId=null;$("detail").hidden=true;$("detailEmpty").hidden=false}} else {$("detail").hidden=true;$("detailEmpty").hidden=false} /* #63: no selection (e.g. after Remove all data) shows the empty state, not a stale detail */
   updateSyncPill();
 }
@@ -768,7 +839,6 @@ async function manualVersionCheck(){ /* v1.19 #26: tap the version number to che
 }
 if($("versionBtn"))$("versionBtn").addEventListener("click",function(){manualVersionCheck()});
 if($("syncNowBtn"))$("syncNowBtn").addEventListener("click",function(){openQueue()}); /* #38: tapping Sync opens the queue popup */
-if($("connectAnchor"))$("connectAnchor").addEventListener("click",function(){openConnect()});
 /* Description column: show only when the Tasks card itself is wide enough (>=650px) */
 function updateDescVisibility(){var c=$("tasksCard");if(c)c.classList.toggle("show-desc",c.offsetWidth>=650)}
 if(window.ResizeObserver&&$("tasksCard")){new ResizeObserver(updateDescVisibility).observe($("tasksCard"))}
@@ -955,7 +1025,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="1.27"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
+var APP_VERSION="2.1"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
 var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
@@ -1199,7 +1269,7 @@ function isNewerVersion(latest,current){
   return false;
 }
 function hasUnsavedInput(){
-  var ids=["tTitle","tDesc","tTags","uText"];
+  var ids=["tTitle","tDesc","tTags","uText","qText"];
   for(var i=0;i<ids.length;i++){var el=$(ids[i]); if(el&&(el.value||"").trim())return true}
   var cs=$("cfgSheet"); if(cs&&(cs.value||"").trim()!==savedSheetId)return true; /* a typed-but-unsaved Sheet ID counts; the saved value itself does not */
   var de=$("descEditBox"); if(de&&!de.hidden){var d=$("dDescEdit"); var sel=tasks.find(function(x){return x.id===selectedId}); if(d&&(d.value||"")!==(sel?sel.desc||"":""))return true}
@@ -1245,12 +1315,184 @@ async function checkForUpdate(){
   }catch(e){/* version check must never interrupt the app — stay silent offline / on failure */}
 }
 
+/* ---------- Day view (v2.1 mockup) ---------- */
+var currentView="task", calMode="month", calCursor=new Date(), calSelected=todayStr(), dayUpsByDay={}, dayQuickTaskId=null;
+function keyOf(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function parseKey(k){var p=k.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+function mondayOf(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());var off=(x.getDay()+6)%7;return new Date(x.getFullYear(),x.getMonth(),x.getDate()-off)}
+function setView(v){
+  currentView=v;
+  $("tasksCard").hidden=v!=="task";
+  $("detailCard").hidden=v!=="task";
+  $("dayView").hidden=v!=="day";
+  $("viewChip").textContent=v==="day"?"Day view":"Task view";
+  $("viewTitleBtn").title=v==="day"?"Switch to Task view":"Switch to Day view";
+  if(v==="day")renderDayView();
+  window.scrollTo(0,0);
+}
+if($("viewTitleBtn"))$("viewTitleBtn").addEventListener("click",function(){setView(currentView==="task"?"day":"task")});
+async function renderDayView(){
+  var allUps=await getAll("updates");
+  var byDay={};
+  allUps.forEach(function(u){var k=keyOf(new Date(u.createdAt));(byDay[k]=byDay[k]||[]).push(u)});
+  tasks.forEach(function(t){var k=keyOf(new Date(t.createdAt));(byDay[k]=byDay[k]||[]).push({created:true,taskId:t.id,createdAt:t.createdAt})});
+  Object.keys(byDay).forEach(function(k){byDay[k].sort(function(a,b){return b.createdAt-a.createdAt})});
+  dayUpsByDay=byDay;
+  renderDayTasks(); renderCalendar(); renderDayUpdates(); renderQuickForm();
+}
+function renderDayTasks(){
+  var body=$("dayTaskBody"); if(!body)return;
+  var list=tasks.slice().sort(function(a,b){
+    if(!a.due&&!b.due)return 0; if(!a.due)return 1; if(!b.due)return -1;
+    return a.due<b.due?-1:a.due>b.due?1:0;
+  });
+  $("dayTaskEmpty").hidden=list.length>0;
+  body.innerHTML=list.map(function(t){
+    var st=STATUS[t.status]||STATUS.todo, over=isOverdue(t);
+    return '<tr class="task-row'+(t.id===dayQuickTaskId?" sel":"")+'" data-id="'+t.id+'" tabindex="0">'
+      +'<td><span class="tt">'+esc(t.title)+'</span></td>'
+      +'<td><span class="badge '+(over?"b-over":st[1])+'">'+(over?"Overdue":st[0])+'</span></td>'
+      +'<td><span class="prog-wrap"><span class="mini-bar"><i style="width:'+t.progress+'%"></i></span><span>'+t.progress+'%</span></span></td>'
+      +'<td'+(over?' class="due-over"':'')+'>'+fmtDate(t.due)+'</td></tr>';
+  }).join("");
+  Array.prototype.forEach.call(body.querySelectorAll(".task-row"),function(r){
+    r.addEventListener("click",function(){pickDayTask(r.getAttribute("data-id"))});
+    r.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pickDayTask(r.getAttribute("data-id"))}});
+  });
+}
+function pickDayTask(id){
+  dayQuickTaskId=id;
+  var sel=$("qTask"); if(sel)sel.value=id;
+  setQuickTask(id);
+  renderDayTasks();
+  var qf=$("quickForm"); if(qf)qf.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+function setQuickTask(id){
+  var t=tasks.find(function(x){return x.id===id}); if(!t)return;
+  var sl=$("qProgress"), out=$("qProgOut");
+  if(sl)sl.value=t.progress;
+  if(out)out.textContent=t.progress+"%";
+  updateQuickBtn();
+}
+function renderCalendar(){
+  var g=$("calGrid"); if(!g)return;
+  var range=$("calRange");
+  var dow=['<div class="cal-dow">Mon</div>','<div class="cal-dow">Tue</div>','<div class="cal-dow">Wed</div>','<div class="cal-dow">Thu</div>','<div class="cal-dow">Fri</div>','<div class="cal-dow">Sat</div>','<div class="cal-dow">Sun</div>'].join("");
+  function cell(d,dim,showSnips){
+    var k=keyOf(d), ups=dayUpsByDay[k]||[];
+    var cls="cal-day"+(dim?" dim":"")+(k===todayStr()?" today":"")+(k===calSelected?" sel":"");
+    var h='<button type="button" class="'+cls+'" data-day="'+k+'"><span class="cal-num">'+d.getDate()+'</span>';
+    if(ups.length){
+      h+='<span class="cal-dot"></span><span class="cal-count">'+ups.length+'</span>';
+      if(showSnips)ups.slice(0,2).forEach(function(u){
+        var t=tasks.find(function(x){return x.id===u.taskId});
+        var label=u.created?"Task created":esc(t?t.title:"Task")+": "+esc((u.text||"").split("\n")[0]);
+        h+='<span class="cal-snip">'+label+'</span>';
+      });
+      if(showSnips&&ups.length>2)h+='<span class="cal-snip">+'+(ups.length-2)+' more</span>';
+    }
+    return h+'</button>';
+  }
+  if(calMode==="month"){
+    range.textContent=calCursor.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+    var y=calCursor.getFullYear(), m=calCursor.getMonth();
+    var first=new Date(y,m,1), off=(first.getDay()+6)%7;
+    var start=new Date(y,m,1-off), html='<div class="cal-grid">'+dow;
+    for(var i=0;i<42;i++){var d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i);html+=cell(d,d.getMonth()!==m,false)}
+    g.innerHTML=html+'</div>';
+  }else if(calMode==="week"){
+    var mon=mondayOf(calCursor), sun=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
+    range.textContent=mon.toLocaleDateString(undefined,{day:"numeric",month:"short"})+" – "+sun.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+    var html2='<div class="cal-grid">'+dow;
+    for(var j=0;j<7;j++){var d2=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+j);html2+=cell(d2,false,true)}
+    g.innerHTML=html2+'</div>';
+  }else{
+    range.textContent=calCursor.toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+    g.innerHTML='<div class="cal-grid" style="grid-template-columns:1fr">'+cell(calCursor,false,false)+'</div>';
+  }
+  Array.prototype.forEach.call(g.querySelectorAll(".cal-day"),function(b){
+    b.addEventListener("click",function(){
+      calSelected=b.getAttribute("data-day"); calCursor=parseKey(calSelected);
+      renderCalendar(); renderDayUpdates();
+    });
+  });
+}
+function renderDayUpdates(){
+  var el=$("dayUpdates"); if(!el)return;
+  var list=(dayUpsByDay[calSelected]||[]).slice();
+  $("dayUpdatesTitle").textContent="Updates — "+fmtDay(parseKey(calSelected));
+  if(!list.length){el.innerHTML='<p class="sub">No journal updates on this day — add the first one below.</p>';return}
+  el.innerHTML='<div class="timeline">'+list.map(function(u){
+    var t=tasks.find(function(x){return x.id===u.taskId});
+    var name=t?esc(t.title):"Task";
+    if(u.created)return '<div class="entry"><time>'+fmtTime(u.createdAt)+' · '+name+'</time><p>Task created</p></div>';
+    return '<div class="entry"><time>'+fmtTime(u.createdAt)+' · '+name+' · progress '+u.progress+'%</time><p>'+esc(u.text)+'</p>'+(u.changes?'<p class="kbd-note" style="margin-top:2px">'+esc(u.changes)+'</p>':'')+'</div>';
+  }).join("")+'</div>';
+}
+function renderQuickForm(){
+  var sel=$("qTask"); if(!sel)return;
+  var cur=sel.value;
+  sel.innerHTML=tasks.map(function(t){return '<option value="'+t.id+'">'+esc(t.title)+'</option>'}).join("");
+  if(tasks.length){
+    if(!tasks.some(function(t){return t.id===cur})){cur=dayQuickTaskId||tasks[0].id; sel.value=cur; dayQuickTaskId=cur; setQuickTask(cur)}
+    else{dayQuickTaskId=cur}
+  }
+  updateQuickBtn();
+}
+function updateQuickBtn(){
+  var btn=$("qAddBtn"); if(!btn)return;
+  var t=tasks.find(function(x){return x.id===($("qTask")?$("qTask").value:"")});
+  var hasComment=!!(($("qText").value||"").trim());
+  var progChanged=t&&(+$("qProgress").value!==t.progress);
+  btn.disabled=!(t&&(hasComment||progChanged));
+}
+Array.prototype.forEach.call(document.querySelectorAll(".seg-btn"),function(b){
+  b.addEventListener("click",function(){
+    calMode=b.getAttribute("data-cal");
+    Array.prototype.forEach.call(document.querySelectorAll(".seg-btn"),function(x){x.classList.toggle("active",x===b)});
+    renderCalendar();
+  });
+});
+if($("calPrevBtn"))$("calPrevBtn").addEventListener("click",function(){
+  if(calMode==="month")calCursor=new Date(calCursor.getFullYear(),calCursor.getMonth()-1,1);
+  else if(calMode==="week")calCursor=new Date(calCursor.getFullYear(),calCursor.getMonth(),calCursor.getDate()-7);
+  else{calCursor=new Date(calCursor.getFullYear(),calCursor.getMonth(),calCursor.getDate()-1);calSelected=keyOf(calCursor)}
+  renderCalendar(); renderDayUpdates();
+});
+if($("calNextBtn"))$("calNextBtn").addEventListener("click",function(){
+  if(calMode==="month")calCursor=new Date(calCursor.getFullYear(),calCursor.getMonth()+1,1);
+  else if(calMode==="week")calCursor=new Date(calCursor.getFullYear(),calCursor.getMonth(),calCursor.getDate()+7);
+  else{calCursor=new Date(calCursor.getFullYear(),calCursor.getMonth(),calCursor.getDate()+1);calSelected=keyOf(calCursor)}
+  renderCalendar(); renderDayUpdates();
+});
+if($("calTodayBtn"))$("calTodayBtn").addEventListener("click",function(){calCursor=new Date();calSelected=todayStr();renderCalendar();renderDayUpdates()});
+if($("qTask"))$("qTask").addEventListener("change",function(){dayQuickTaskId=$("qTask").value;setQuickTask(dayQuickTaskId)});
+if($("qText"))$("qText").addEventListener("input",updateQuickBtn);
+if($("qProgress"))$("qProgress").addEventListener("input",function(){$("qProgOut").textContent=$("qProgress").value+"%";updateQuickBtn()});
+if($("quickForm"))$("quickForm").addEventListener("submit",async function(e){
+  e.preventDefault();
+  var t=tasks.find(function(x){return x.id===$("qTask").value}); if(!t)return;
+  var text=$("qText").value.trim();
+  var newProg=+$("qProgress").value;
+  var changes=[];
+  if(newProg!==t.progress)changes.push("Progress: "+t.progress+"% → "+newProg+"%");
+  var changesText=changes.join(" · ");
+  if(!text&&!changesText)return;
+  var u={id:uid(),taskId:t.id,text:text||changesText,progress:newProg,createdAt:Date.now(),changes:text?changesText:""};
+  await put("updates",u);
+  t.progress=newProg;
+  if(t.progress===100)t.status="done"; else if(t.status==="done")t.status="inprogress"; else if(t.status==="todo"&&t.progress>0)t.status="inprogress";
+  t.updatedAt=Date.now(); await put("tasks",t);
+  await enqueue("update_add",u.id,"Journal update: "+t.title);
+  $("qText").value=""; await refresh(); renderDayView(); maybeAutoSync(); toast("Quick update added");
+});
+
 /* ---------- Boot ---------- */
 openDB().then(async function(){
   await loadCfg(); await refresh(); initGoogle(); updateDescVisibility(); checkForUpdate();
   setTimeout(initGoogle,2500); /* GIS script loads async */
 }).catch(function(){toast("IndexedDB unavailable — this browser may be in Private mode. Data won't persist here.")});
-/* v1.27: version is small plain text next to the title (tap to check; green when an update is waiting — tap it to reload); status lives on the Sync button; the queue lives in a popup; stats cards removed; footer is one centred line with a "Remove all data" link below it (type "yes" to confirm; empties the Sheet on next sync); due dates are a button + transparent overlay input on touch devices and the native input on desktop, with the X after the date input in the DOM so it sits to the right of the picker in both modes; Created column when wide; fixed column widths; counts under the filter chips; labels 14px/600; timeline is a light ruler (1px line, tick marks); description and task name edit in place from dotted boxes with tick/cross to save/cancel; both set from APP_VERSION. */
+/* v2.1: Task view and Day view — tap the title to switch. Day view has a simplified task list (name, status, progress, due) and a calendar (month/week/day) showing each day's journal updates, with a quick-update form (task + comment + progress). The banner has no Connect button any more — connect from the Sync button when disconnected. Version is small plain text next to the title (tap to check; green when an update is waiting — tap it to reload); status lives on the Sync button; the queue lives in a popup; stats cards removed; footer is one centred line with a "Remove all data" link below it (type "yes" to confirm; empties the Sheet on next sync); due dates are a button + transparent overlay input on touch devices and the native input on desktop, with the X after the date input in the DOM so it sits to the right of the picker in both modes; Created column when wide; fixed column widths; counts under the filter chips; labels 14px/600; timeline is a light ruler (1px line, tick marks); description and task name edit in place from dotted boxes with tick/cross to save/cancel; both set from APP_VERSION. */
 updateSyncPill();
 })();
 </script>
