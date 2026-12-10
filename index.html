@@ -85,12 +85,13 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .preview-bad{color:#b42318}
 .preview-warn{color:var(--amber)}
 .due-over{color:var(--amber);font-weight:700}
-@media (prefers-color-scheme:dark){.preview-good{color:#32d583}.preview-bad{color:#f97066}.preview-warn{color:#fbbf24}.due-over{color:#fbbf24}}
+.pri-high{font-weight:700;color:var(--amber)} /* #40: High priority stands out */
+@media (prefers-color-scheme:dark){.preview-good{color:#32d583}.preview-bad{color:#f97066}.preview-warn{color:#fbbf24}.due-over{color:#fbbf24}.pri-high{color:#fbbf24}}
 .task-card-head h2{margin:0}
 .add-btn{font-size:22px;line-height:1;padding:6px 13px;min-width:44px}
 #timelineToggleBtn,#updateToggleBtn,#addTaskBtn{border:0}
 /* v1.19 #26/#27: plain-text version button (no pill) + status-coloured sync button */
-.ver-btn{background:none;border:0;color:inherit;font:inherit;font-weight:600;padding:2px 4px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;white-space:nowrap}
+.ver-btn{background:none;border:0;color:inherit;font:inherit;font-size:12px;font-weight:600;padding:2px 4px;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;white-space:nowrap} /* #39: smaller than the 15px title */
 .ver-btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .sync-btn{position:relative}
 .sync-btn.st-off{background:#b42318;border-color:#b42318;color:#fff}
@@ -184,7 +185,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 .stickybar #updatePill{background:#0e7c6b;border-color:#0e7c6b;cursor:pointer}
 .stickybar .sticky-actions{display:flex;gap:8px;align-items:center;flex-wrap:nowrap}
 .stickybar .dot{width:8px;height:8px}
-@media (max-width:640px){.wrap{padding:12px 12px 32px}.stickybar-inner{padding:6px 10px;gap:6px}.stickybar .appname{font-size:15px}.stickybar .spill{padding:5px 8px;font-size:12px}.stickybar .btn-sm{padding:7px 9px;font-size:13px;min-height:36px;min-width:36px;justify-content:center}.stickybar .btn-label{display:none}.stickybar .btn-icon{display:block}.stickybar #updatePill{flex:0 1 auto;max-width:130px;overflow:hidden;text-overflow:ellipsis;justify-content:center}.task-table{font-size:13px}.task-table td{padding:8px 6px}.prog-wrap .mini-bar{min-width:32px}.row2{grid-template-columns:1fr}.sync-badge:not([hidden]){display:inline-flex}}
+@media (max-width:640px){.wrap{padding:12px 12px 32px}.stickybar-inner{padding:6px 10px;gap:6px}.stickybar .appname{font-size:15px}.stickybar .spill{padding:5px 8px;font-size:12px}.stickybar .btn-sm{padding:7px 9px;font-size:13px;min-height:36px;min-width:36px;justify-content:center}.stickybar .btn-label{display:none}.stickybar .btn-icon{display:block}.stickybar #updatePill{flex:0 1 auto;max-width:130px;overflow:hidden;text-overflow:ellipsis;justify-content:center}.task-table{font-size:13px}.task-table th{font-size:10px;letter-spacing:0;padding:6px 3px} /* #40: the 5-column headers must fit their columns */.task-table td{padding:8px 4px}.prog-wrap .mini-bar{display:none} /* #40: 5 columns cannot fit the bar on a phone — the % carries the number */.task-table th:nth-child(3),.task-table td:nth-child(3){width:87px} /* Status: the In progress badge needs it */.task-table th:nth-child(4),.task-table td:nth-child(4){width:54px} /* Priority */.task-table th:nth-child(5),.task-table td:nth-child(5){width:60px} /* Progress: % + header */.task-table th:nth-child(6),.task-table td:nth-child(6){width:69px} /* Due: date wraps after the comma */.row2{grid-template-columns:1fr}.sync-badge:not([hidden]){display:inline-flex}}
 .kbd-note{font-size:12.5px;color:var(--muted)}
 @media (max-width:1250px){.layout{grid-template-columns:minmax(320px,1fr) 460px;grid-template-areas:"tasks detail"}}
 @media (max-width:860px){.layout{grid-template-columns:1fr;grid-template-areas:"tasks" "detail"}.stats{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr}}
@@ -360,38 +361,29 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
       </section>
     </div>
 
-    <!-- SYNC PROMPT: shown when tapping Sync while disconnected -->
-    <div class="modal-overlay" id="syncPromptModal" hidden>
-      <section class="card modal-card" aria-label="Sync status" style="max-width:420px">
-        <div class="task-card-head"><h2>Sync</h2><button class="btn btn-sm" id="closeSyncPromptBtn" type="button" aria-label="Close">✕</button></div>
-        <p id="syncPromptText" style="margin:8px 0 0;font-size:14.5px"></p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
-          <button class="btn btn-primary btn-sm" id="syncPromptConnectBtn" type="button">Connect Google</button>
-          <button class="btn btn-sm" id="syncPromptLaterBtn" type="button">Not now</button>
+    <!-- SYNC QUEUE: popup, opened by the Sync button in the banner (#38) -->
+    <div class="modal-overlay" id="queueModal" hidden>
+      <section class="card modal-card" aria-label="Sync queue">
+        <div class="task-card-head"><h2>Sync queue</h2><button class="btn btn-sm" id="closeQueueBtn" type="button" aria-label="Close">✕</button></div>
+        <p class="sub" id="queueSub" style="margin-top:8px">Changes waiting to sync.</p>
+        <div id="queueList"></div>
+        <p class="kbd-note" id="queueStatusLine" style="margin-top:4px"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn btn-primary btn-sm" id="queueActionBtn" type="button">Sync now</button>
         </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn btn-sm" id="exportJsonBtn" type="button">Download backup (JSON)</button>
+          <button class="btn btn-sm" id="exportCsvBtn" type="button">Download Tasks (CSV)</button>
+          <label class="btn btn-sm" for="importFile" style="margin:0">Import backup</label>
+          <input id="importFile" type="file" accept=".json" hidden/>
+        </div>
+        <p class="kbd-note">Tip: download a JSON backup before switching phones.</p>
       </section>
     </div>
   </div>
 
-  <div class="grid2">
-    <details class="card" id="queueDetails" aria-label="Sync queue" style="grid-column:1/-1">
-      <summary>Sync queue</summary>
-      <div class="card-body">
-      <p class="sub" id="queueSub">Changes waiting to sync.</p>
-      <div id="queueList"></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-        <button class="btn btn-sm" id="exportJsonBtn" type="button">Download backup (JSON)</button>
-        <button class="btn btn-sm" id="exportCsvBtn" type="button">Download Tasks (CSV)</button>
-        <label class="btn btn-sm" for="importFile" style="margin:0">Import backup</label>
-        <input id="importFile" type="file" accept=".json" hidden/>
-      </div>
-      <p class="kbd-note">Tip: download a JSON backup before switching phones.</p>
-      </div>
-    </details>
 
-  </div>
-
-  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.19</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
+  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.20</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -433,6 +425,8 @@ function getByIndex(name,idx,val){return new Promise(function(res,rej){var q=sto
 var tasks=[], updatesCache={}, attachCache={}, queue=[], selectedId=null, filter="all", accessToken=null, tokenClient=null, savedSheetId="", syncing=false;
 var lastNetState=null, lastSyncFailed=false, authFailed=false; /* v1.19: net-state transitions, sync retry */
 var sortKey="due", sortDir=1;
+var listPage=0, PAGE_SIZE=10; /* #41: task list shows 10 per page */
+var PRIORITY_ORDER={High:0,Normal:1,Low:2}; /* #40 */
 var timelineExpanded=false, timelinePage=0, timelineUps=[], timelineHasLatest=false, timelineCreatedAt=null, journalUpdateCollapsed=false; /* paginated, 5 per page */ /* default: due date ascending; header click cycles asc -> desc -> back to default */
 var STATUS_ORDER={todo:0,inprogress:1,blocked:2,done:3};
 var STATUS={todo:["To do","b-todo"],inprogress:["In progress","b-prog"],blocked:["Blocked","b-block"],done:["Done","b-done"]};
@@ -479,31 +473,43 @@ function filtered(){
     if(k==="task")cmp=a.title.localeCompare(b.title);
     else if(k==="status")cmp=(STATUS_ORDER[a.status]!==undefined?STATUS_ORDER[a.status]:9)-(STATUS_ORDER[b.status]!==undefined?STATUS_ORDER[b.status]:9);
     else if(k==="progress")cmp=a.progress-b.progress;
+    else if(k==="priority")cmp=(PRIORITY_ORDER[a.priority]!==undefined?PRIORITY_ORDER[a.priority]:9)-(PRIORITY_ORDER[b.priority]!==undefined?PRIORITY_ORDER[b.priority]:9);
     return cmp*d;
   });
   return list;
+}
+function jumpToSelectedPage(){ /* #41: when a task is selected, show the page it is on */
+  if(!selectedId)return; var list=filtered();
+  for(var i=0;i<list.length;i++){if(list[i].id===selectedId){listPage=Math.floor(i/PAGE_SIZE);return}}
 }
 function renderList(){
   var el=$("taskList"), list=filtered();
   if(!tasks.length){el.innerHTML='<div class="empty"><b>No tasks yet</b>Tap + at the top of the Tasks card — it saves on this device straight away, even with no signal.</div>';return}
   if(!list.length){el.innerHTML='<div class="empty"><b>Nothing matches</b>Try a different search or filter.</div>';return}
+  var totalPages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));
+  if(listPage>totalPages-1)listPage=totalPages-1; if(listPage<0)listPage=0;
+  var pageList=list.slice(listPage*PAGE_SIZE,listPage*PAGE_SIZE+PAGE_SIZE);
   function ind(key){return sortKey===key?(sortDir===1?" ▲":" ▼"):""}
-  el.innerHTML='<table class="task-table"><thead><tr><th class="sortable" data-sort="task">Task'+ind("task")+'</th><th class="col-desc">Description</th><th class="sortable" data-sort="status">Status'+ind("status")+'</th><th class="sortable" data-sort="progress">Progress'+ind("progress")+'</th><th class="sortable" data-sort="due">Due'+ind("due")+'</th></tr></thead><tbody>'
-    +list.map(function(t){
+  el.innerHTML='<table class="task-table"><thead><tr><th class="sortable" data-sort="task">Task'+ind("task")+'</th><th class="col-desc">Description</th><th class="sortable" data-sort="status">Status'+ind("status")+'</th><th class="sortable" data-sort="priority">Priority'+ind("priority")+'</th><th class="sortable" data-sort="progress">Progress'+ind("progress")+'</th><th class="sortable" data-sort="due">Due'+ind("due")+'</th></tr></thead><tbody>'
+    +pageList.map(function(t){
     var st=STATUS[t.status]||STATUS.todo, over=isOverdue(t);
     return '<tr class="task-row'+(t.id===selectedId?" sel":"")+'" data-id="'+t.id+'" tabindex="0">'
       +'<td><span class="tt">'+esc(t.title)+'</span>'+(t.tags?'<br/><span style="color:var(--muted);font-size:12px"># '+esc(t.tags)+'</span>':'')+'</td>'
       +'<td class="col-desc"><span class="desc-cell">'+esc(t.desc||"")+'</span></td>'
       +'<td><span class="badge '+(over?"b-over":st[1])+'">'+(over?"Overdue":st[0])+'</span></td>'
-      +'<td><span class="prog-wrap"><span class="mini-bar"><i style="width:'+t.progress+'%"></i></span><span>'+t.progress+'%</span></span></td>'
-      +'<td'+(over?' class="due-over"':'')+'><span style="white-space:nowrap">'+fmtDate(t.due)+'</span>'+(t.due?' <span style="white-space:nowrap">('+daysFromToday(t.due)+' d)</span>':'')+'</td></tr>';
-  }).join("")+'</tbody></table>';
+      +'<td'+(t.priority==="High"?' class="pri-high"':'')+'>'+esc(t.priority||"Normal")+'</td>'       +'<td><span class="prog-wrap"><span class="mini-bar"><i style="width:'+t.progress+'%"></i></span><span>'+t.progress+'%</span></span></td>'
+      +'<td'+(over?' class="due-over"':'')+'><span>'+fmtDate(t.due)+'</span>'+(t.due?' <span style="white-space:nowrap">('+daysFromToday(t.due)+' d)</span>':'')+'</td></tr>'; /* #40: the date may wrap after the comma on narrow columns; the (xx d) suffix stays together */
+  }).join("")+'</tbody></table>'
+    +(list.length>PAGE_SIZE?'<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px"><button class="btn btn-sm" id="listPrevBtn" type="button"'+(listPage===0?' disabled':'')+'>Previous</button><span class="kbd-note">Page '+(listPage+1)+' of '+totalPages+'</span><button class="btn btn-sm" id="listNextBtn" type="button"'+(listPage>=totalPages-1?' disabled':'')+'>Next</button></div>':'');
+  var pv=$("listPrevBtn"); if(pv)pv.addEventListener("click",function(){listPage--;renderList()});
+  var nx=$("listNextBtn"); if(nx)nx.addEventListener("click",function(){listPage++;renderList()});
   Array.prototype.forEach.call(el.querySelectorAll("th.sortable"),function(h){
     h.addEventListener("click",function(){
       var key=h.getAttribute("data-sort");
       if(sortKey!==key){sortKey=key;sortDir=1}
       else if(sortDir===1){sortDir=-1}
       else{sortKey="due";sortDir=1} /* third click clears back to the default: due date ascending */
+      listPage=0; /* #41: a new sort starts on page 1 */
       renderList();
     });
   });
@@ -518,7 +524,7 @@ async function selectTask(id){
     selectedId=null; timelineExpanded=false; timelinePage=0; journalUpdateCollapsed=false; renderList();
     $("detail").hidden=true; $("detailEmpty").hidden=false; return;
   }
-  selectedId=id; timelinePage=0; renderList();
+  selectedId=id; timelinePage=0; jumpToSelectedPage(); renderList();
   var t=tasks.find(function(x){return x.id===id}); if(!t)return;
   timelineExpanded=t.status==="done"; journalUpdateCollapsed=t.status==="done"; /* #22: a Done task opens with the timeline expanded and the update form collapsed */
   await renderDetail(t);
@@ -623,7 +629,6 @@ if($("restoreUpdateBtn"))$("restoreUpdateBtn").addEventListener("click",function
 });
 function renderQueue(){
   var el=$("queueList");
-  var qd=$("queueDetails"); if(qd)qd.open=queue.length>0; /* collapsed by default; opens when there is something waiting */
   $("queueSub").textContent=queue.length?queue.length+" change(s) waiting to sync.":"Queue is empty.";
   el.innerHTML=queue.slice(0,12).map(function(q){
     return '<div class="queue-item"><span>'+esc(q.label)+'</span><span style="color:var(--muted)">'+fmtTime(q.createdAt)+'</span></div>';
@@ -643,8 +648,8 @@ function updateSyncPill(){
   var btn=$("syncNowBtn"), dot=$("syncDot"), lab=$("syncNowLabel"), badge=$("syncBadge");
   var cls=state==="offline"?"st-off":state==="disconnected"?"st-disc":"st-on";
   if(btn){btn.classList.remove("st-off","st-disc","st-on");btn.classList.add(cls);
-    btn.title=state==="offline"?"No internet connection":state==="disconnected"?"Tap to see what's waiting to sync":"Google connected — tap to sync now";
-    btn.setAttribute("aria-label",state==="online"?"Sync now":state==="offline"?"Offline — tap for details":"Disconnected — tap for details")}
+    btn.title=state==="offline"?"Offline — tap to see the sync queue":state==="disconnected"?"Disconnected — tap to see what's waiting to sync":"Tap to see the sync queue";
+    btn.setAttribute("aria-label",state==="online"?"Sync queue":state==="offline"?"Offline — sync queue":"Disconnected — sync queue")}
   if(dot)dot.className="dot "+(state==="offline"?"off":state==="disconnected"?"warn":"on");
   var n=queue.length;
   if(lab)lab.textContent=n>0?("Sync now ("+n+")"):"Sync now";
@@ -652,13 +657,14 @@ function updateSyncPill(){
   /* #29: disconnected -> connected (or back online while connected): sync automatically. */
   var was=lastNetState; lastNetState=state;
   if(was&&was!==state&&state==="online"&&queue.length&&!syncing){setTimeout(function(){if(accessToken&&navigator.onLine&&queue.length&&!syncing)syncNow()},0)}
-  updateConnectButtons();
+  updateConnectButtons(); updateQueuePopup();
 }
-function onSyncButton(){ /* v1.19 #27: the merged status/sync button */
-  if(syncing){toast("Sync in progress…");return}
-  if(!navigator.onLine){toast(queue.length?("You're offline — "+queue.length+" change(s) queued, will sync when you're back online"):"You're offline — everything keeps saving locally");return}
-  if(!accessToken){openSyncPrompt();return}
-  syncNow();
+function updateQueuePopup(){ /* #38: the action inside the queue popup follows the connection state */
+  var b=$("queueActionBtn"), s=$("queueStatusLine"); if(!b)return;
+  var st=netState();
+  if(st==="offline"){b.textContent="You're offline";b.disabled=true;if(s)s.textContent="Offline — changes are saved on this device and will sync when you're back online."}
+  else if(st==="disconnected"){b.textContent="Connect Google";b.disabled=false;if(s)s.textContent="Not connected — connect Google to push these changes to your Sheet."}
+  else{b.textContent="Sync now";b.disabled=!queue.length;if(s)s.textContent=queue.length?("Connected — "+queue.length+" change(s) ready to sync."):"Connected — queue is empty."}
 }
 function maybeAutoSync(){ /* v1.19 #29: try to sync whenever a change is saved */
   if(accessToken&&navigator.onLine&&queue.length&&!syncing)syncNow();
@@ -674,7 +680,7 @@ async function manualVersionCheck(){ /* v1.19 #26: tap the version number to che
   }catch(e){toast("Couldn't check for updates — try again when online")}
 }
 if($("versionBtn"))$("versionBtn").addEventListener("click",function(){manualVersionCheck()});
-if($("syncNowBtn"))$("syncNowBtn").addEventListener("click",function(){onSyncButton()});
+if($("syncNowBtn"))$("syncNowBtn").addEventListener("click",function(){openQueue()}); /* #38: tapping Sync opens the queue popup */
 if($("connectAnchor"))$("connectAnchor").addEventListener("click",function(){openConnect()});
 /* Description column: show only when the Tasks card itself is wide enough (>=650px) */
 function updateDescVisibility(){var c=$("tasksCard");if(c)c.classList.toggle("show-desc",c.offsetWidth>=650)}
@@ -684,30 +690,29 @@ window.addEventListener("resize",updateDescVisibility);
 /* ---------- Task actions ---------- */
 $("tProgress").addEventListener("input",function(){$("progOut").textContent=this.value+"%"});
 $("uStatus").addEventListener("change",function(){if(this.value==="done"){$("uProgress").value=100;updateUpdateFormState();}}); /* #18: Done means 100% */
-$("search").addEventListener("input",renderList);
+$("search").addEventListener("input",function(){listPage=0;renderList()}); /* #41: a new search starts on page 1 */
 /* New task is a modal, opened by the + on the Tasks card */
 function openNewTask(){$("newTaskModal").hidden=false;setTimeout(function(){var f=$("tTitle");if(f)f.focus()},50)}
 function closeNewTask(){$("newTaskModal").hidden=true}
 function openConnect(){$("connectModal").hidden=false;setTimeout(function(){var f=$("cfgSheet");if(f)f.focus()},50)}
 function closeConnect(){$("connectModal").hidden=true;var dc=$("disconnectConfirm");if(dc)dc.hidden=true}
-function openSyncPrompt(){
-  var n=queue.length;
-  var t=$("syncPromptText"); if(t)t.textContent=n>0?(n+" change(s) waiting to sync. Connect Google to push them to your Sheet."):"Nothing waiting to sync yet. Connect Google so future changes sync automatically.";
-  $("syncPromptModal").hidden=false;
-}
-function closeSyncPrompt(){$("syncPromptModal").hidden=true}
+function openQueue(){$("queueModal").hidden=false;updateQueuePopup()}
+function closeQueue(){$("queueModal").hidden=true}
 if($("addTaskBtn"))$("addTaskBtn").addEventListener("click",openNewTask);
 if($("closeNewTaskBtn"))$("closeNewTaskBtn").addEventListener("click",closeNewTask);
 if($("newTaskModal"))$("newTaskModal").addEventListener("click",function(e){if(e.target===$("newTaskModal"))closeNewTask()});
 if($("closeConnectBtn"))$("closeConnectBtn").addEventListener("click",closeConnect);
 if($("connectModal"))$("connectModal").addEventListener("click",function(e){if(e.target===$("connectModal"))closeConnect()});
-if($("closeSyncPromptBtn"))$("closeSyncPromptBtn").addEventListener("click",closeSyncPrompt);
-if($("syncPromptLaterBtn"))$("syncPromptLaterBtn").addEventListener("click",closeSyncPrompt);
-if($("syncPromptModal"))$("syncPromptModal").addEventListener("click",function(e){if(e.target===$("syncPromptModal"))closeSyncPrompt()});
-if($("syncPromptConnectBtn"))$("syncPromptConnectBtn").addEventListener("click",function(){closeSyncPrompt();openConnect()});
-document.addEventListener("keydown",function(e){if(e.key==="Escape"){if($("newTaskModal")&&!$("newTaskModal").hidden)closeNewTask();else if($("connectModal")&&!$("connectModal").hidden)closeConnect();else if($("syncPromptModal")&&!$("syncPromptModal").hidden)closeSyncPrompt();}});
+if($("closeQueueBtn"))$("closeQueueBtn").addEventListener("click",closeQueue);
+if($("queueModal"))$("queueModal").addEventListener("click",function(e){if(e.target===$("queueModal"))closeQueue()});
+if($("queueActionBtn"))$("queueActionBtn").addEventListener("click",function(){
+  var st=netState();
+  if(st==="disconnected"){closeQueue();openConnect()}
+  else if(st==="online"){syncNow()}
+});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){if($("newTaskModal")&&!$("newTaskModal").hidden)closeNewTask();else if($("connectModal")&&!$("connectModal").hidden)closeConnect();else if($("queueModal")&&!$("queueModal").hidden)closeQueue();}});
 function setFilter(f){ /* shared by the status chips and the Overdue stat pill (#20) */
-  filter=f;
+  filter=f; listPage=0; /* #41: a new filter starts on page 1 */
   Array.prototype.forEach.call($("filterChips").querySelectorAll(".chip"),function(c){c.classList.toggle("active",c.getAttribute("data-f")===f)});
   var os=$("overStat"); if(os)os.classList.toggle("active",f==="overdue");
   renderList();
@@ -728,7 +733,7 @@ $("taskForm").addEventListener("submit",async function(e){
   await enqueue("task_upsert",t.id,"Task: "+t.title);
   e.target.reset(); $("tProgress").value=0; $("progOut").textContent="0%";
   closeNewTask();
-  selectedId=t.id; await refresh(); maybeAutoSync(); toast(navigator.onLine?"Task saved":"Task saved offline — will sync later ✓");
+  selectedId=t.id; await refresh(); jumpToSelectedPage(); renderList(); maybeAutoSync(); toast(navigator.onLine?"Task saved":"Task saved offline — will sync later ✓");
 });
 $("editDescBtn").addEventListener("click",function(){
   var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
@@ -758,6 +763,7 @@ $("confirmDeleteBtn").addEventListener("click",async function(){
   var qall=await getAll("queue"); var dead={}; dead[t.id]=true; /* #23: purge orphaned queue entries for the deleted task */
   ups.forEach(function(u){dead[u.id]=true}); atts.forEach(function(a){dead[a.id]=true});
   for(var k=0;k<qall.length;k++){if(dead[qall[k].payloadId])await del("queue",qall[k].id)}
+  await enqueue("task_delete",t.id,"Task deleted: "+t.title); /* #36: enqueued AFTER the purge, so this entry survives it */
   await del("tasks",t.id); selectedId=null;
   $("deleteConfirm").hidden=true;
   $("detail").hidden=true;$("detailEmpty").hidden=false;
@@ -832,7 +838,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="1.19"; /* app version: 1.1 … 1.19 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
+var APP_VERSION="1.20"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
 var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
@@ -848,7 +854,7 @@ function updateConnectButtons(){
   var db=$("disconnectBtn"); if(db)db.disabled=!connected;
 }
 if($("cfgSheet"))$("cfgSheet").addEventListener("input",updateConnectButtons);
-var TASKS_COLS=["id","title","description","status","priority","due","progress","tags","createdAt","updatedAt"];
+var TASKS_COLS=["id","title","description","status","priority","due","progress","tags","createdAt","updatedAt","deleted"]; /* #36: soft delete — a deleted task is marked TRUE here, not removed */
 var UPDATES_COLS=["id","taskId","text","progress","createdAt"];
 var META_COLS=["key","value"];
 var sheetFormat={checked:false,ok:false,version:null,issues:[],missingTabs:[],columnMap:{}};
@@ -1011,7 +1017,20 @@ async function syncNow(){
     try{
       if(q.type==="task_upsert"){
         var t=await getOne("tasks",q.payloadId); if(!t){await del("queue",q.id);done++;continue}
-        await sheetsFetch("/values/Tasks!A:J:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:[[t.id,t.title,t.desc||"",t.status,t.priority||"Normal",t.due||"",t.progress,t.tags||"",new Date(t.createdAt).toISOString(),new Date(t.updatedAt).toISOString()]]})});
+        await sheetsFetch("/values/Tasks!A:K:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:[[t.id,t.title,t.desc||"",t.status,t.priority||"Normal",t.due||"",t.progress,t.tags||"",new Date(t.createdAt).toISOString(),new Date(t.updatedAt).toISOString(),"FALSE"]]})});
+      }else if(q.type==="task_delete"){
+        /* #36: soft delete — mark every row with this task id as deleted, instead of removing rows. */
+        var rws=await sheetsFetch("/values/Tasks!A:Z");
+        var vals=rws.values||[];
+        var cmap=(sheetFormat.columnMap&&sheetFormat.columnMap.Tasks)||{};
+        var idIdx=cmap.id!==undefined?cmap.id:0;
+        var delIdx=cmap.deleted!==undefined?cmap.deleted:TASKS_COLS.indexOf("deleted");
+        for(var ri=1;ri<vals.length;ri++){
+          if(vals[ri]&&vals[ri][idIdx]===q.payloadId){
+            await sheetsFetch("/values/Tasks!"+colLetter(delIdx)+(ri+1)+"?valueInputOption=RAW",{method:"PUT",body:JSON.stringify({values:[["TRUE"]]})});
+          }
+        }
+        /* no matching rows: the task was never synced, so there is nothing to mark */
       }else if(q.type==="update_add"){
         var u=await getOne("updates",q.payloadId); if(!u){await del("queue",q.id);done++;continue}
         await sheetsFetch("/values/Updates!A:E:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:[[u.id,u.taskId,u.text,u.progress,new Date(u.createdAt).toISOString()]]})});
@@ -1034,7 +1053,7 @@ async function syncNow(){
   } else {lastSyncFailed=false;authFailed=false;toast("Synced "+done+" change(s) to your Sheet ✓");}
   }finally{syncing=false;updateSyncPill()}
 }
-/* syncNow is reached via onSyncButton (banner) and the auto-sync paths, not a direct binding */
+/* syncNow is reached from the queue popup's action button and the auto-sync paths, not a direct binding */
 window.addEventListener("online",function(){updateSyncPill(); if(accessToken)syncNow(); else toast("Back online — queue ready to sync")});
 /* v1.19 #30/#31: every 5 minutes while the app is open — retry a failed sync when
    connected; remind to connect when disconnected with changes waiting.
@@ -1069,7 +1088,7 @@ function isSafeToReload(){
   if(syncing)return false;
   var m=$("newTaskModal"); if(m&&!m.hidden)return false;
   var cm=$("connectModal"); if(cm&&!cm.hidden)return false;
-  var sp=$("syncPromptModal"); if(sp&&!sp.hidden)return false;
+  var qm=$("queueModal"); if(qm&&!qm.hidden)return false;
   if(hasUnsavedInput())return false;
   return true;
 }
@@ -1111,7 +1130,7 @@ openDB().then(async function(){
   await loadCfg(); await refresh(); initGoogle(); updateDescVisibility(); checkForUpdate();
   setTimeout(initGoogle,2500); /* GIS script loads async */
 }).catch(function(){toast("IndexedDB unavailable — this browser may be in Private mode. Data won't persist here.")});
-/* v1.19: version is plain text next to the title (tap to check); status lives on the Sync button; both set from APP_VERSION. */
+/* v1.20: version is small plain text next to the title (tap to check); status lives on the Sync button; the queue lives in a popup; both set from APP_VERSION. */
 updateSyncPill();
 })();
 </script>
