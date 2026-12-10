@@ -6,6 +6,10 @@
 <meta name="color-scheme" content="light dark"/>
 <meta name="theme-color" content="#0f2a44"/>
 <link rel="icon" href="data:,"/>
+<link rel="manifest" href="./manifest.json"/>
+<link rel="apple-touch-icon" href="./icon-192.png"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-title" content="Tasks Journal"/>
 <title>Work Tasks Journal — Offline PWA</title>
 <style>
 button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:44px}
@@ -126,7 +130,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
       </div>
       <div class="top-actions">
         <button class="btn btn-navy btn-sm" id="syncNowBtn" type="button">Sync now</button>
-        <a class="btn btn-ghostlight btn-sm" href="#setup">Google setup</a>
+        <a class="btn btn-ghostlight btn-sm" href="#setup">Connect Google</a>
         <a class="btn btn-ghostlight btn-sm" href="#install">Install &amp; GitHub</a>
       </div>
     </div>
@@ -143,8 +147,8 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
   <div class="alert" role="note">
     <div style="font-size:20px;line-height:1" aria-hidden="true">✉️</div>
     <div>
-      <strong>About jc-notes-pwa@gmail.com — I can't create this account for you</strong>
-      <p>Gmail accounts can only be created by you, in person — Google requires your own details and usually a phone verification code sent to your phone. No assistant or script can do that step. It takes about 3 minutes: open <a href="https://accounts.google.com/signup" target="_blank" rel="noopener">accounts.google.com/signup</a>, choose the username <span class="mono">jc-notes-pwa</span>, and finish verification. If that exact name is already taken, try <span class="mono">jc.notes.pwa</span> or add a number — then use whichever address you got in the setup wizard below. Once the account exists, this app can use it for Sheets + Drive sync.</p>
+      <strong>Connect Google to sync</strong>
+      <p>Sign in with your Google account to sync your journal to your own Google Sheet and Drive. Your tasks work offline without signing in, and nothing is sent to Google until you connect.</p>
     </div>
   </div>
 
@@ -262,29 +266,25 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
       <p class="kbd-note">Backup tip: before switching phones or clearing Safari data, download a JSON backup — browser storage on iOS can be cleared by the system if storage runs very low.</p>
     </section>
 
-    <section class="card" id="setup" aria-label="Google Sheets setup">
-      <h2>Google Sheets sync — setup wizard</h2>
-      <p class="sub">One-time setup in the new Google account. About 10 minutes. You do steps 1–4 in Google; this app does the rest.</p>
-      <ol class="steps">
-        <li><b>Create the Gmail account</b><p>Go to <a href="https://accounts.google.com/signup" target="_blank" rel="noopener">accounts.google.com/signup</a> and register <code>jc-notes-pwa@gmail.com</code> (or the closest available variant). Sign in with it in this browser afterwards.</p></li>
-        <li><b>Create the Sheet</b><p>Go to <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a>, name it <code>Work Tasks Journal</code>. Use the buttons below to copy the exact headers, then paste them into row 1 of two tabs named <code>Tasks</code> and <code>Updates</code>. Copy the Sheet ID from its URL: <code>docs.google.com/spreadsheets/d/<b>SHEET_ID</b>/edit</code>.</p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-            <button class="btn btn-sm" id="copyTasksHdr" type="button">Copy Tasks headers</button>
-            <button class="btn btn-sm" id="copyUpdatesHdr" type="button">Copy Updates headers</button>
-          </div></li>
-        <li><b>Create the OAuth Client ID</b><p>In <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud Console</a> (signed in as the new account): create a project → enable <b>Google Sheets API</b> and <b>Google Drive API</b> → OAuth consent screen: External, add yourself as a test user → Credentials → Create OAuth client ID → <b>Web application</b>. Under “Authorised JavaScript origins” add the address where this app is hosted (your GitHub Pages address, e.g. <code>https://YOURNAME.github.io</code> — and this page's origin while testing). No client secret is needed and none should ever be pasted into this app or a public repo.</p></li>
-        <li><b>Paste both IDs here</b><p>They're saved only in this device's IndexedDB config, never sent anywhere except Google's own APIs.</p></li>
-      </ol>
-      <label for="cfgClient">OAuth Client ID</label>
-      <input class="field mono" id="cfgClient" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off"/>
-      <label for="cfgSheet">Spreadsheet ID</label>
-      <input class="field mono" id="cfgSheet" placeholder="1AbC…" autocomplete="off"/>
+    <section class="card" id="setup" aria-label="Connect Google">
+      <h2>Connect Google</h2>
+      <p class="sub">Sign in with your Google account to enable Sheets + Drive sync. The Sheet and OAuth setup is done separately — this page only asks you to sign in.</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-        <button class="btn btn-primary btn-sm" id="saveCfgBtn" type="button">Save IDs on this device</button>
-        <button class="btn btn-sm" id="connectBtn" type="button">Connect with Google</button>
+        <button class="btn btn-primary btn-sm" id="connectBtn" type="button">Connect with Google</button>
         <button class="btn btn-sm" id="disconnectBtn" type="button">Disconnect</button>
       </div>
       <p class="kbd-note" id="googleStatus" style="margin-top:10px">Google: not connected. Local journal works regardless.</p>
+      <details>
+        <summary>Connection details (set up separately, stored only on this device)</summary>
+        <p class="sub" style="margin-top:8px">If you have already set up a Sheet and an OAuth Client ID separately, enter them here. They are saved only in this device's IndexedDB config, never sent anywhere except Google's own APIs, and never written into this public page.</p>
+        <label for="cfgClient">OAuth Client ID</label>
+        <input class="field mono" id="cfgClient" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off"/>
+        <label for="cfgSheet">Spreadsheet ID</label>
+        <input class="field mono" id="cfgSheet" placeholder="1AbC…" autocomplete="off"/>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+          <button class="btn btn-primary btn-sm" id="saveCfgBtn" type="button">Save IDs on this device</button>
+        </div>
+      </details>
       <details>
         <summary>How sync behaves (conflicts, limits)</summary>
         <p class="sub" style="margin-top:8px">Sync appends/updates rows keyed by task ID, last-write-wins by <code>updatedAt</code>. If you edit the same task on iPhone and iPad while both are offline, the later timestamp wins — the journal timeline keeps every update from both devices, so nothing in the journal itself is lost. Sheets suits a personal journal (hundreds–thousands of rows); Google may rate-limit very large bulk syncs, in which case the queue simply retries next time. While the OAuth app is in Google's “testing” mode, only test users you added can sign in — that's fine for a personal app.</p>
@@ -299,10 +299,10 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
       <div>
         <h3 style="margin-top:4px">Add to Home Screen (Safari)</h3>
         <ol style="margin:0;padding-left:20px;font-size:14px;color:var(--muted)">
-          <li style="margin-bottom:6px">Open your GitHub Pages address in <b>Safari</b> (not Chrome) and sign in to Google once, online.</li>
+          <li style="margin-bottom:6px">Open your GitHub Pages address in <b>Safari</b> (not Chrome) and sign in to Google once, online, if you want sync.</li>
           <li style="margin-bottom:6px">Tap <b>Share → Add to Home Screen → Add</b>.</li>
           <li style="margin-bottom:6px">Open it from the home screen once while online so the shell and your data cache — after that it opens and saves offline.</li>
-          <li>Repeat on iPad mini with the same Google account to sync both devices through the Sheet.</li>
+          <li>Repeat on iPad mini with the same Google account to sync both devices through your Sheet.</li>
         </ol>
         <h3>What “offline” really covers</h3>
         <p class="sub">Opening the app, adding/editing tasks, journal updates, search, filters and photo attachments all work with no connection. Google sign-in, the first ever load, and the actual push to Sheets/Drive need internet — queued changes send themselves when it returns.</p>
@@ -310,11 +310,11 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
       <div>
         <h3 style="margin-top:4px">GitHub Pages — 5 steps</h3>
         <ol style="margin:0;padding-left:20px;font-size:14px;color:var(--muted)">
-          <li style="margin-bottom:6px">Create a free GitHub account (you can register with the new Gmail).</li>
+          <li style="margin-bottom:6px">Create a free GitHub account.</li>
           <li style="margin-bottom:6px">New public repository, e.g. <code>work-tasks-journal</code>.</li>
           <li style="margin-bottom:6px">Upload <code>index.html</code> (this file — use “Download this page” below), plus the <code>manifest.json</code> and <code>sw.js</code> from the buttons below.</li>
           <li style="margin-bottom:6px">Repo → Settings → Pages → Deploy from branch → <code>main</code> / root → Save.</li>
-          <li>Add that <code>github.io</code> origin to your OAuth client (step 3 of the wizard), then open the site and connect.</li>
+          <li>Add this site's origin to your OAuth client when you set it up separately, then open the site and connect.</li>
         </ol>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
           <button class="btn btn-sm" id="dlManifest" type="button">Download manifest.json</button>
@@ -581,7 +581,7 @@ $("saveCfgBtn").addEventListener("click",async function(){
 });
 function initGoogle(){
   var cid=$("cfgClient").value.trim();
-  if(!cid||!window.google||!google.accounts){$("googleStatus").textContent="Google: add your Client ID above and save — the sign-in library loads when online.";return}
+  if(!cid||!window.google||!google.accounts){$("googleStatus").textContent="Google: add your Client ID in Connection details and save — the sign-in library loads when online.";return}
   tokenClient=google.accounts.oauth2.initTokenClient({
     client_id:cid,
     scope:"https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file",
@@ -595,7 +595,7 @@ function initGoogle(){
 $("connectBtn").addEventListener("click",function(){
   if(!tokenClient)initGoogle();
   if(tokenClient)tokenClient.requestAccessToken({prompt:"consent"});
-  else toast("Add and save your Client ID first (wizard step 4)");
+  else toast("Add and save your Client ID first (Connection details)");
 });
 $("disconnectBtn").addEventListener("click",function(){
   if(accessToken&&window.google)google.accounts.oauth2.revoke(accessToken,function(){});
@@ -619,9 +619,9 @@ async function driveUpload(att){
 async function syncNow(){
   updateSyncPill();
   if(!queue.length){toast("Nothing to sync — queue is empty");return}
-  if(!accessToken){toast(queue.length+" change(s) queued locally. Connect Google (setup wizard) to push them.");return}
+  if(!accessToken){toast(queue.length+" change(s) queued locally. Connect Google to push them.");return}
   if(!navigator.onLine){toast("You're offline — queue kept safe for later");return}
-  if(!$("cfgSheet").value.trim()){toast("Add your Spreadsheet ID in the wizard first");return}
+  if(!$("cfgSheet").value.trim()){toast("Add your Spreadsheet ID in Connection details first");return}
   var done=0, failed=false;
   var snapshot=queue.slice();
   for(var i=0;i<snapshot.length;i++){
@@ -667,6 +667,13 @@ openDB().then(async function(){
 }).catch(function(){toast("IndexedDB unavailable — this browser may be in Private mode. Data won't persist here.")});
 updateSyncPill();
 })();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function (e) { console.warn('Service worker registration failed', e); });
+  });
+}
 </script>
 </body>
 </html>
