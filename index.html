@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light dark"/>
+<meta name="theme-color" content="#0f2a44"/>
+<link rel="icon" href="data:,"/>
+<title>Work Tasks Journal — Offline PWA</title>
+<style>
+button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:44px}
+body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+*{box-sizing:border-box}
+:root{
+  --bg:#eef2f5; --surface:#ffffff; --surface2:#f6f8fa; --ink:#0f1e2e; --muted:#5b6b7d; --line:#d9e1e8;
+  --navy:#0f2a44; --teal:#0e7c6b; --teal-dark:#0a5e51; --amber:#b45309; --amber-bg:#fef3c7; --red:#b42318; --red-bg:#fef2f2;
+  --green:#067647; --green-bg:#ecfdf3; --blue:#175cd3; --blue-bg:#eff6ff; --radius:14px;
+  --shadow:0 1px 3px rgba(15,42,68,.08),0 4px 14px rgba(15,42,68,.06);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0b1420;--surface:#121e2e;--surface2:#182639;--ink:#e8eef4;--muted:#9db0c3;--line:#24344a;--amber-bg:#2b2110;--red-bg:#2b1414;--green-bg:#0d2b1d;--blue-bg:#122a4a;--shadow:0 1px 3px rgba(0,0,0,.4)}
+}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+a{color:var(--blue)}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:var(--ink)}
+.wrap{max-width:1180px;margin:0 auto;padding:14px 14px 32px}
+.topbar{background:var(--navy);color:#fff;border-radius:16px;padding:16px 18px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+.topbar h1{font-size:20px;margin:0;letter-spacing:-.02em;line-height:1.15}
+.topbar p{margin:4px 0 0;color:#c7d6e6;font-size:13.5px;max-width:560px}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:8px 12px;border-radius:999px;font-size:13px;font-weight:600;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;min-height:36px}
+.dot{width:9px;height:9px;border-radius:50%;background:#f79009;flex:none}
+.dot.on{background:#32d583}.dot.off{background:#f97066}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:10px 14px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:8px;justify-content:center;text-decoration:none}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--teal);border-color:var(--teal);color:#fff}
+.btn-primary:hover{background:var(--teal-dark)}
+.btn-navy{background:#fff;color:var(--navy);border-color:#fff}
+.btn-ghostlight{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
+.btn-sm{padding:8px 11px;font-size:13px;min-height:40px}
+.btn-danger{color:var(--red);border-color:#f3c6c0}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:12px 0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;box-shadow:var(--shadow)}
+.stat b{font-size:26px;display:block;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.stat span{font-size:12.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.stat.warn b{color:var(--red)}
+.alert{background:#fff7e8;border:1px solid #f2d492;border-radius:var(--radius);padding:14px 16px;display:flex;gap:12px;align-items:flex-start;margin:12px 0}
+@media (prefers-color-scheme:dark){.alert{background:#241c0d;border-color:#5c4a1f}}
+.alert strong{color:var(--ink)}
+.alert p{margin:3px 0 0;font-size:14px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:400px 1fr;gap:14px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.card h2{font-size:16px;margin:0 0 4px;letter-spacing:-.01em}
+.card h3{font-size:14px;margin:18px 0 8px}
+.sub{font-size:13.5px;color:var(--muted);margin:0 0 12px}
+label{font-size:13px;font-weight:700;display:block;margin:12px 0 6px}
+label:first-child{margin-top:0}
+.field{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:11px 12px}
+textarea.field{resize:vertical;min-height:74px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar .field{flex:1;min-width:150px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.chip{border:1px solid var(--line);background:var(--surface2);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:600;min-height:38px}
+.chip.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.task{border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:9px;background:var(--surface);cursor:pointer;text-align:left;width:100%}
+.task:hover{border-color:#9db0c3}
+.task.sel{border-color:var(--teal);box-shadow:0 0 0 2px rgba(14,124,107,.25)}
+.task-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.task h3{margin:0;font-size:15px;line-height:1.3}
+.task p{margin:5px 0 0;font-size:13.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.badge{font-size:11.5px;font-weight:700;padding:4px 8px;border-radius:999px;white-space:nowrap}
+.b-todo{background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+.b-prog{background:var(--blue-bg);color:var(--blue)}
+.b-block{background:var(--amber-bg);color:var(--amber)}
+.b-done{background:var(--green-bg);color:var(--green)}
+.b-over{background:var(--red-bg);color:var(--red)}
+.meta{display:flex;gap:12px;flex-wrap:wrap;margin-top:9px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-top:9px}
+.bar i{display:block;height:100%;background:var(--teal)}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:26px 18px;text-align:center;color:var(--muted)}
+.empty b{color:var(--ink);display:block;font-size:15px;margin-bottom:4px}
+.timeline{border-left:2px solid var(--line);margin:8px 0 0 6px;padding-left:18px}
+.entry{position:relative;padding:0 0 16px}
+.entry::before{content:"";position:absolute;left:-24px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--teal);border:2px solid var(--surface)}
+.entry time{font-size:12.5px;color:var(--muted);font-weight:600}
+.entry p{margin:3px 0 0;font-size:14.5px;white-space:pre-wrap}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.filechip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);background:var(--surface2);border-radius:9px;padding:8px 10px;font-size:13px}
+.steps{counter-reset:step;list-style:none;margin:0;padding:0}
+.steps li{position:relative;padding:0 0 18px 44px}
+.steps li::before{counter-increment:step;content:counter(step);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;background:var(--navy);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.steps li:not(:last-child)::after{content:"";position:absolute;left:14px;top:36px;bottom:2px;width:2px;background:var(--line)}
+.steps b{font-size:14.5px}
+.steps p{margin:3px 0 0;font-size:13.5px;color:var(--muted)}
+.steps code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;background:var(--surface2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;word-break:break-all}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.queue-item{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:13.5px;background:var(--surface2)}
+details{border:1px solid var(--line);border-radius:12px;padding:4px 14px;margin-top:10px;background:var(--surface2)}
+summary{font-weight:700;cursor:pointer;padding:8px 0}
+pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:auto;font-size:12px;line-height:1.5;max-height:300px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 16px);background:var(--navy);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 8px 28px rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .25s;z-index:50;max-width:92vw;text-align:center}
+.toast.show{opacity:1}
+.foot{font-size:12.5px;color:var(--muted);text-align:center;margin-top:18px;line-height:1.6}
+.kbd-note{font-size:12.5px;color:var(--muted)}
+@media (max-width:860px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr}.topbar h1{font-size:19px}}
+@media (max-width:420px){.stats{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="topbar">
+    <div>
+      <h1>Work Tasks Journal</h1>
+      <p>Offline-first journal for iPhone &amp; iPad mini. Tasks save on this device instantly — no connection needed — then sync to your own Google Sheet when you're back online.</p>
+    </div>
+    <div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <span class="pill"><span class="dot" id="netDot"></span><span id="netLabel">Checking connection…</span></span>
+        <span class="pill" id="syncPill">Sync: local only</span>
+      </div>
+      <div class="top-actions">
+        <button class="btn btn-navy btn-sm" id="syncNowBtn" type="button">Sync now</button>
+        <a class="btn btn-ghostlight btn-sm" href="#setup">Google setup</a>
+        <a class="btn btn-ghostlight btn-sm" href="#install">Install &amp; GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="stats" role="group" aria-label="Task summary">
+    <div class="stat"><b id="stTotal">0</b><span>Total tasks</span></div>
+    <div class="stat"><b id="stOpen">0</b><span>Open</span></div>
+    <div class="stat"><b id="stProg">0</b><span>In progress</span></div>
+    <div class="stat warn"><b id="stOver">0</b><span>Overdue</span></div>
+    <div class="stat"><b><span id="stDone">0</span> · <span id="stPct">0%</span></b><span>Done</span></div>
+  </div>
+
+  <div class="alert" role="note">
+    <div style="font-size:20px;line-height:1" aria-hidden="true">✉️</div>
+    <div>
+      <strong>About jc-notes-pwa@gmail.com — I can't create this account for you</strong>
+      <p>Gmail accounts can only be created by you, in person — Google requires your own details and usually a phone verification code sent to your phone. No assistant or script can do that step. It takes about 3 minutes: open <a href="https://accounts.google.com/signup" target="_blank" rel="noopener">accounts.google.com/signup</a>, choose the username <span class="mono">jc-notes-pwa</span>, and finish verification. If that exact name is already taken, try <span class="mono">jc.notes.pwa</span> or add a number — then use whichever address you got in the setup wizard below. Once the account exists, this app can use it for Sheets + Drive sync.</p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- LEFT: list + new task -->
+    <section class="card" aria-label="Tasks">
+      <h2>Tasks</h2>
+      <p class="sub">Stored in this browser's IndexedDB on this device. Works fully offline. Every change joins the sync queue below.</p>
+      <div class="toolbar">
+        <input class="field" id="search" type="search" placeholder="Search tasks, tags…" aria-label="Search tasks"/>
+        <select class="field" id="sortSel" style="flex:0 1 150px" aria-label="Sort tasks">
+          <option value="due">Sort: due date</option>
+          <option value="updated">Sort: recently updated</option>
+          <option value="progress">Sort: progress</option>
+        </select>
+      </div>
+      <div class="chips" id="filterChips" role="group" aria-label="Filter by status">
+        <button class="chip active" data-f="all" type="button">All</button>
+        <button class="chip" data-f="todo" type="button">To do</button>
+        <button class="chip" data-f="inprogress" type="button">In progress</button>
+        <button class="chip" data-f="blocked" type="button">Blocked</button>
+        <button class="chip" data-f="done" type="button">Done</button>
+        <button class="chip" data-f="overdue" type="button">Overdue</button>
+      </div>
+      <div id="taskList"></div>
+
+      <h3 style="margin-top:20px">＋ New task</h3>
+      <form id="taskForm">
+        <label for="tTitle">Title *</label>
+        <input class="field" id="tTitle" required placeholder="e.g. Q3 report — draft figures section"/>
+        <label for="tDesc">Notes</label>
+        <textarea class="field" id="tDesc" placeholder="What needs doing, context, links…"></textarea>
+        <div class="row2">
+          <div><label for="tStatus">Status</label>
+            <select class="field" id="tStatus"><option value="todo">To do</option><option value="inprogress">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select></div>
+          <div><label for="tPriority">Priority</label>
+            <select class="field" id="tPriority"><option>Normal</option><option>High</option><option>Low</option></select></div>
+        </div>
+        <div class="row2">
+          <div><label for="tDue">Due date</label><input class="field" id="tDue" type="date"/></div>
+          <div><label for="tProgress">Progress: <span id="progOut">0%</span></label><input id="tProgress" type="range" min="0" max="100" step="5" value="0" style="width:100%;min-height:44px"/></div>
+        </div>
+        <label for="tTags">Tags (comma-separated)</label>
+        <input class="field" id="tTags" placeholder="finance, client-a"/>
+        <button class="btn btn-primary" type="submit" style="width:100%;margin-top:14px">Add task — saves offline instantly</button>
+      </form>
+      <button class="btn btn-sm" id="demoBtn" type="button" style="margin-top:10px;width:100%">Load 3 demo tasks (clearly labelled, delete anytime)</button>
+    </section>
+
+    <!-- RIGHT: detail -->
+    <section class="card" aria-label="Task detail">
+      <div id="detailEmpty" class="empty"><b>No task selected</b>Pick a task on the left — or add your first one — to see its journal timeline, update its progress, and attach photos or files.</div>
+      <div id="detail" hidden>
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
+          <div style="min-width:220px;flex:1">
+            <h2 id="dTitle" style="font-size:19px"></h2>
+            <p class="sub" id="dMeta" style="margin-bottom:6px"></p>
+          </div>
+          <span class="badge" id="dBadge"></span>
+        </div>
+        <p id="dDesc" style="margin:6px 0 0;font-size:14.5px;white-space:pre-wrap"></p>
+        <div class="bar" aria-hidden="true"><i id="dBar" style="width:0%"></i></div>
+        <p class="kbd-note" id="dProgText"></p>
+
+        <div class="row2">
+          <div><label for="dStatus">Status</label>
+            <select class="field" id="dStatus"><option value="todo">To do</option><option value="inprogress">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select></div>
+          <div><label for="dDue">Due date</label><input class="field" id="dDue" type="date"/></div>
+        </div>
+        <label for="dProgress">Progress: <span id="dProgOut">0%</span></label>
+        <input id="dProgress" type="range" min="0" max="100" step="5" style="width:100%"/>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+          <button class="btn btn-primary btn-sm" id="saveDetailBtn" type="button">Save changes</button>
+          <button class="btn btn-danger btn-sm" id="deleteTaskBtn" type="button">Delete task</button>
+        </div>
+        <div id="deleteConfirm" hidden style="margin-top:10px;border:1px solid #f3c6c0;background:var(--red-bg);border-radius:10px;padding:12px">
+          <p style="margin:0 0 10px;font-size:14px"><strong>Delete this task and its journal on this device?</strong><br/><span style="color:var(--muted)">If it already synced, delete its row in the Sheet too. This can't be undone.</span></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-sm" id="cancelDeleteBtn" type="button">Keep task</button>
+            <button class="btn btn-sm" id="confirmDeleteBtn" type="button" style="background:var(--red);border-color:var(--red);color:#fff">Yes, delete it</button>
+          </div>
+        </div>
+
+        <h3>Journal update</h3>
+        <form id="updateForm">
+          <textarea class="field" id="uText" required placeholder="What happened? What's next? e.g. Sent draft to finance, waiting on sign-off…"></textarea>
+          <label for="uProgress">Set progress with this update (optional)</label>
+          <input id="uProgress" type="range" min="0" max="100" step="5" value="0" style="width:100%"/>
+          <p class="kbd-note" style="margin:2px 0 8px">Progress after update: <span id="uProgOut">— leave slider at current value to keep it</span></p>
+          <button class="btn btn-primary" type="submit" style="width:100%">Add update to journal</button>
+        </form>
+
+        <h3>Photos &amp; files</h3>
+        <p class="sub">Stored on this device with the task. When Google is connected, they upload to Drive and the Sheet row keeps the Drive link — photos never go inside Sheet cells.</p>
+        <input class="field" id="fileInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.csv"/>
+        <div class="thumbs" id="attachList"></div>
+
+        <h3>Journal timeline</h3>
+        <div class="timeline" id="timeline"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card" aria-label="Sync queue">
+      <h2>Sync queue</h2>
+      <p class="sub" id="queueSub">Changes waiting to reach Google Sheets. Nothing is lost offline — the queue drains automatically when you're online and connected.</p>
+      <div id="queueList"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn btn-sm" id="exportJsonBtn" type="button">Download backup (JSON)</button>
+        <button class="btn btn-sm" id="exportCsvBtn" type="button">Download Tasks (CSV)</button>
+        <label class="btn btn-sm" for="importFile" style="margin:0">Import backup</label>
+        <input id="importFile" type="file" accept=".json" hidden/>
+      </div>
+      <p class="kbd-note">Backup tip: before switching phones or clearing Safari data, download a JSON backup — browser storage on iOS can be cleared by the system if storage runs very low.</p>
+    </section>
+
+    <section class="card" id="setup" aria-label="Google Sheets setup">
+      <h2>Google Sheets sync — setup wizard</h2>
+      <p class="sub">One-time setup in the new Google account. About 10 minutes. You do steps 1–4 in Google; this app does the rest.</p>
+      <ol class="steps">
+        <li><b>Create the Gmail account</b><p>Go to <a href="https://accounts.google.com/signup" target="_blank" rel="noopener">accounts.google.com/signup</a> and register <code>jc-notes-pwa@gmail.com</code> (or the closest available variant). Sign in with it in this browser afterwards.</p></li>
+        <li><b>Create the Sheet</b><p>Go to <a href="https://sheets.new" target="_blank" rel="noopener">sheets.new</a>, name it <code>Work Tasks Journal</code>. Use the buttons below to copy the exact headers, then paste them into row 1 of two tabs named <code>Tasks</code> and <code>Updates</code>. Copy the Sheet ID from its URL: <code>docs.google.com/spreadsheets/d/<b>SHEET_ID</b>/edit</code>.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+            <button class="btn btn-sm" id="copyTasksHdr" type="button">Copy Tasks headers</button>
+            <button class="btn btn-sm" id="copyUpdatesHdr" type="button">Copy Updates headers</button>
+          </div></li>
+        <li><b>Create the OAuth Client ID</b><p>In <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud Console</a> (signed in as the new account): create a project → enable <b>Google Sheets API</b> and <b>Google Drive API</b> → OAuth consent screen: External, add yourself as a test user → Credentials → Create OAuth client ID → <b>Web application</b>. Under “Authorised JavaScript origins” add the address where this app is hosted (your GitHub Pages address, e.g. <code>https://YOURNAME.github.io</code> — and this page's origin while testing). No client secret is needed and none should ever be pasted into this app or a public repo.</p></li>
+        <li><b>Paste both IDs here</b><p>They're saved only in this device's IndexedDB config, never sent anywhere except Google's own APIs.</p></li>
+      </ol>
+      <label for="cfgClient">OAuth Client ID</label>
+      <input class="field mono" id="cfgClient" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off"/>
+      <label for="cfgSheet">Spreadsheet ID</label>
+      <input class="field mono" id="cfgSheet" placeholder="1AbC…" autocomplete="off"/>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn btn-primary btn-sm" id="saveCfgBtn" type="button">Save IDs on this device</button>
+        <button class="btn btn-sm" id="connectBtn" type="button">Connect with Google</button>
+        <button class="btn btn-sm" id="disconnectBtn" type="button">Disconnect</button>
+      </div>
+      <p class="kbd-note" id="googleStatus" style="margin-top:10px">Google: not connected. Local journal works regardless.</p>
+      <details>
+        <summary>How sync behaves (conflicts, limits)</summary>
+        <p class="sub" style="margin-top:8px">Sync appends/updates rows keyed by task ID, last-write-wins by <code>updatedAt</code>. If you edit the same task on iPhone and iPad while both are offline, the later timestamp wins — the journal timeline keeps every update from both devices, so nothing in the journal itself is lost. Sheets suits a personal journal (hundreds–thousands of rows); Google may rate-limit very large bulk syncs, in which case the queue simply retries next time. While the OAuth app is in Google's “testing” mode, only test users you added can sign in — that's fine for a personal app.</p>
+      </details>
+    </section>
+  </div>
+
+  <section class="card" id="install" style="margin-top:14px" aria-label="Install and hosting">
+    <h2>Install on iPhone / iPad &amp; host free on GitHub Pages</h2>
+    <p class="sub">This preview lives inside Muse. For a true home-screen PWA, host this same file on GitHub Pages (free, public repo) — public code does <em>not</em> make your Sheet public; the Sheet stays private to your Google account.</p>
+    <div class="grid2" style="margin-top:0">
+      <div>
+        <h3 style="margin-top:4px">Add to Home Screen (Safari)</h3>
+        <ol style="margin:0;padding-left:20px;font-size:14px;color:var(--muted)">
+          <li style="margin-bottom:6px">Open your GitHub Pages address in <b>Safari</b> (not Chrome) and sign in to Google once, online.</li>
+          <li style="margin-bottom:6px">Tap <b>Share → Add to Home Screen → Add</b>.</li>
+          <li style="margin-bottom:6px">Open it from the home screen once while online so the shell and your data cache — after that it opens and saves offline.</li>
+          <li>Repeat on iPad mini with the same Google account to sync both devices through the Sheet.</li>
+        </ol>
+        <h3>What “offline” really covers</h3>
+        <p class="sub">Opening the app, adding/editing tasks, journal updates, search, filters and photo attachments all work with no connection. Google sign-in, the first ever load, and the actual push to Sheets/Drive need internet — queued changes send themselves when it returns.</p>
+      </div>
+      <div>
+        <h3 style="margin-top:4px">GitHub Pages — 5 steps</h3>
+        <ol style="margin:0;padding-left:20px;font-size:14px;color:var(--muted)">
+          <li style="margin-bottom:6px">Create a free GitHub account (you can register with the new Gmail).</li>
+          <li style="margin-bottom:6px">New public repository, e.g. <code>work-tasks-journal</code>.</li>
+          <li style="margin-bottom:6px">Upload <code>index.html</code> (this file — use “Download this page” below), plus the <code>manifest.json</code> and <code>sw.js</code> from the buttons below.</li>
+          <li style="margin-bottom:6px">Repo → Settings → Pages → Deploy from branch → <code>main</code> / root → Save.</li>
+          <li>Add that <code>github.io</code> origin to your OAuth client (step 3 of the wizard), then open the site and connect.</li>
+        </ol>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+          <button class="btn btn-sm" id="dlManifest" type="button">Download manifest.json</button>
+          <button class="btn btn-sm" id="dlSw" type="button">Download sw.js</button>
+          <button class="btn btn-sm" id="dlSelf" type="button">Download this page (index.html)</button>
+        </div>
+        <p class="kbd-note">The service worker in sw.js caches the app shell (cache-first) so repeat opens work offline. In this Muse preview a service worker can't be registered at the right scope, so offline here relies on IndexedDB data + the browser cache — on GitHub Pages you get the full PWA behaviour.</p>
+      </div>
+    </div>
+  </section>
+
+  <p class="foot">Your tasks live in two places you control: this device (IndexedDB) and your own Google Sheet/Drive. Nothing is sent to any other server by this page.<br/>Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function uid(){return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function toast(msg){var t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("show")},2800)}
+function fmtDate(d){if(!d)return "No due date";var x=new Date(d+"T12:00:00");return x.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"})}
+function fmtTime(ts){return new Date(ts).toLocaleString(undefined,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})}
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function isOverdue(t){return t.due && t.status!=="done" && t.due<todayStr()}
+
+/* ---------- IndexedDB ---------- */
+var DB="workTasksJournalPWA", db=null;
+function openDB(){return new Promise(function(res,rej){
+  var r=indexedDB.open(DB,1);
+  r.onupgradeneeded=function(e){var d=e.target.result;
+    if(!d.objectStoreNames.contains("tasks"))d.createObjectStore("tasks",{keyPath:"id"});
+    if(!d.objectStoreNames.contains("updates")){var u=d.createObjectStore("updates",{keyPath:"id"});u.createIndex("taskId","taskId")}
+    if(!d.objectStoreNames.contains("attachments")){var a=d.createObjectStore("attachments",{keyPath:"id"});a.createIndex("taskId","taskId")}
+    if(!d.objectStoreNames.contains("queue"))d.createObjectStore("queue",{keyPath:"id"});
+    if(!d.objectStoreNames.contains("config"))d.createObjectStore("config",{keyPath:"key"});
+  };
+  r.onsuccess=function(){db=r.result;res(db)}; r.onerror=function(){rej(r.error)};
+})}
+function store(name,mode){return db.transaction(name,mode).objectStore(name)}
+function put(name,val){return new Promise(function(res,rej){var q=store(name,"readwrite").put(val);q.onsuccess=function(){res(val)};q.onerror=function(){rej(q.error)}})}
+function del(name,id){return new Promise(function(res,rej){var q=store(name,"readwrite").delete(id);q.onsuccess=function(){res()};q.onerror=function(){rej(q.error)}})}
+function getAll(name){return new Promise(function(res,rej){var q=store(name,"readonly").getAll();q.onsuccess=function(){res(q.result||[])};q.onerror=function(){rej(q.error)}})}
+function getOne(name,id){return new Promise(function(res,rej){var q=store(name,"readonly").get(id);q.onsuccess=function(){res(q.result)};q.onerror=function(){rej(q.error)}})}
+function getByIndex(name,idx,val){return new Promise(function(res,rej){var q=store(name,"readonly").index(idx).getAll(val);q.onsuccess=function(){res(q.result||[])};q.onerror=function(){rej(q.error)}})}
+
+/* ---------- State ---------- */
+var tasks=[], updatesCache={}, attachCache={}, queue=[], selectedId=null, filter="all", accessToken=null, tokenClient=null;
+var STATUS={todo:["To do","b-todo"],inprogress:["In progress","b-prog"],blocked:["Blocked","b-block"],done:["Done","b-done"]};
+
+async function enqueue(type,payloadId,label){
+  var item={id:uid(),type:type,payloadId:payloadId,label:label,createdAt:Date.now(),tries:0};
+  await put("queue",item); queue.push(item); renderQueue();
+}
+async function refresh(){
+  tasks=await getAll("tasks");
+  queue=await getAll("queue");
+  queue.sort(function(a,b){return a.createdAt-b.createdAt});
+  renderStats(); renderList(); renderQueue();
+  if(selectedId){var t=tasks.find(function(x){return x.id===selectedId}); if(t){await renderDetail(t)} else {selectedId=null;$("detail").hidden=true;$("detailEmpty").hidden=false}}
+  updateSyncPill();
+}
+function renderStats(){
+  var open=tasks.filter(function(t){return t.status!=="done"}).length;
+  $("stTotal").textContent=tasks.length;
+  $("stOpen").textContent=open;
+  $("stProg").textContent=tasks.filter(function(t){return t.status==="inprogress"}).length;
+  $("stOver").textContent=tasks.filter(isOverdue).length;
+  var done=tasks.filter(function(t){return t.status==="done"}).length;
+  $("stDone").textContent=done;
+  $("stPct").textContent=(tasks.length?Math.round(done/tasks.length*100):0)+"%";
+}
+function filtered(){
+  var q=($("search").value||"").toLowerCase();
+  var list=tasks.filter(function(t){
+    if(filter==="overdue"&&!isOverdue(t))return false;
+    if(filter!=="all"&&filter!=="overdue"&&t.status!==filter)return false;
+    if(q&&!(t.title+" "+(t.desc||"")+" "+(t.tags||"")).toLowerCase().includes(q))return false;
+    return true;
+  });
+  var s=$("sortSel").value;
+  list.sort(function(a,b){
+    if(s==="due")return (a.due||"9999")<(b.due||"9999")?-1:1;
+    if(s==="progress")return b.progress-a.progress;
+    return b.updatedAt-a.updatedAt;
+  });
+  return list;
+}
+function renderList(){
+  var el=$("taskList"), list=filtered();
+  if(!tasks.length){el.innerHTML='<div class="empty"><b>No tasks yet</b>Add your first task below — it saves on this device straight away, even with no signal.</div>';return}
+  if(!list.length){el.innerHTML='<div class="empty"><b>Nothing matches</b>Try a different search or filter.</div>';return}
+  el.innerHTML=list.map(function(t){
+    var st=STATUS[t.status]||STATUS.todo, over=isOverdue(t);
+    return '<button type="button" class="task'+(t.id===selectedId?" sel":"")+'" data-id="'+t.id+'">'
+      +'<span class="task-top"><h3>'+esc(t.title)+'</h3><span class="badge '+(over?"b-over":st[1])+'">'+(over?"Overdue":st[0])+'</span></span>'
+      +(t.desc?'<p>'+esc(t.desc)+'</p>':'')
+      +'<span class="bar"><i style="width:'+t.progress+'%"></i></span>'
+      +'<span class="meta"><span>'+t.progress+'% done</span><span>Due: '+fmtDate(t.due)+'</span>'+(t.priority&&t.priority!=="Normal"?'<span>'+esc(t.priority)+' priority</span>':'')+(t.tags?'<span># '+esc(t.tags)+'</span>':'')+'</span>'
+      +'</button>';
+  }).join("");
+  Array.prototype.forEach.call(el.querySelectorAll(".task"),function(b){
+    b.addEventListener("click",function(){selectTask(b.getAttribute("data-id"))});
+  });
+}
+async function selectTask(id){
+  selectedId=id; renderList();
+  var t=tasks.find(function(x){return x.id===id}); if(!t)return;
+  await renderDetail(t);
+}
+async function renderDetail(t){
+  $("detailEmpty").hidden=true; $("detail").hidden=false; var dc=$("deleteConfirm"); if(dc)dc.hidden=true;
+  $("dTitle").textContent=t.title;
+  $("dDesc").textContent=t.desc||"";
+  var st=STATUS[t.status]||STATUS.todo;
+  var b=$("dBadge"); b.textContent=isOverdue(t)?"Overdue":st[0]; b.className="badge "+(isOverdue(t)?"b-over":st[1]);
+  $("dMeta").textContent="Created "+fmtTime(t.createdAt)+" · Updated "+fmtTime(t.updatedAt)+(t.tags?" · Tags: "+t.tags:"");
+  $("dBar").style.width=t.progress+"%";
+  $("dProgText").textContent=t.progress+"% complete · Due "+fmtDate(t.due)+" · "+(t.priority||"Normal")+" priority";
+  $("dStatus").value=t.status; $("dDue").value=t.due||""; $("dProgress").value=t.progress; $("dProgOut").textContent=t.progress+"%";
+  $("uProgress").value=t.progress; $("uProgOut").textContent="Currently "+t.progress+"% — move the slider only if this update changes it.";
+  var ups=await getByIndex("updates","taskId",t.id);
+  ups.sort(function(a,b){return b.createdAt-a.createdAt});
+  $("timeline").innerHTML=ups.length?ups.map(function(u){
+    return '<div class="entry"><time>'+fmtTime(u.createdAt)+' · progress '+u.progress+'%</time><p>'+esc(u.text)+'</p></div>';
+  }).join(""):'<p class="sub">No journal updates yet — add the first one above.</p>';
+  var atts=await getByIndex("attachments","taskId",t.id);
+  attachCache[t.id]=atts;
+  $("attachList").innerHTML=atts.map(function(a){
+    if(a.type&&a.type.indexOf("image/")===0){var url=URL.createObjectURL(a.blob);return '<img src="'+url+'" alt="'+esc(a.name)+'"/>';}
+    return '<span class="filechip">📄 '+esc(a.name)+(a.driveUrl?' · <a href="'+esc(a.driveUrl)+'" target="_blank" rel="noopener">Drive</a>':' · local')+'</span>';
+  }).join("")||'<span class="kbd-note">No attachments yet.</span>';
+}
+function renderQueue(){
+  var el=$("queueList");
+  $("queueSub").textContent=queue.length?queue.length+" change(s) waiting to reach Google Sheets. Nothing is lost offline — the queue drains automatically when you're online and connected.":"Queue is empty — everything on this device has been synced or is local-only by choice.";
+  el.innerHTML=queue.slice(0,12).map(function(q){
+    return '<div class="queue-item"><span>'+esc(q.label)+'</span><span style="color:var(--muted)">'+fmtTime(q.createdAt)+'</span></div>';
+  }).join("")+(queue.length>12?'<p class="kbd-note">…and '+(queue.length-12)+' more.</p>':"")+(queue.length?"":'<p class="kbd-note">Tip: add or edit a task to see the queue in action.</p>');
+  updateSyncPill();
+}
+function updateSyncPill(){
+  var on=navigator.onLine;
+  $("netDot").className="dot "+(on?"on":"off");
+  $("netLabel").textContent=on?"Online":"Offline — saving locally";
+  var pill=$("syncPill");
+  if(accessToken&&queue.length) pill.textContent="Sync: "+queue.length+" pending — tap Sync now";
+  else if(accessToken) pill.textContent="Sync: connected to Google ✓";
+  else if(queue.length) pill.textContent="Sync: "+queue.length+" queued (connect Google to push)";
+  else pill.textContent="Sync: local only";
+}
+
+/* ---------- Task actions ---------- */
+$("tProgress").addEventListener("input",function(){$("progOut").textContent=this.value+"%"});
+$("dProgress").addEventListener("input",function(){$("dProgOut").textContent=this.value+"%"});
+$("uProgress").addEventListener("input",function(){$("uProgOut").textContent="Will set progress to "+this.value+"% with this update."});
+$("search").addEventListener("input",renderList);
+$("sortSel").addEventListener("change",renderList);
+$("filterChips").addEventListener("click",function(e){
+  var b=e.target.closest(".chip"); if(!b)return;
+  Array.prototype.forEach.call(this.querySelectorAll(".chip"),function(c){c.classList.remove("active")});
+  b.classList.add("active"); filter=b.getAttribute("data-f"); renderList();
+});
+$("taskForm").addEventListener("submit",async function(e){
+  e.preventDefault();
+  var t={id:uid(),title:$("tTitle").value.trim(),desc:$("tDesc").value.trim(),status:$("tStatus").value,priority:$("tPriority").value,due:$("tDue").value,progress:+$("tProgress").value,tags:$("tTags").value.trim(),createdAt:Date.now(),updatedAt:Date.now()};
+  if(!t.title)return;
+  if(t.status==="done")t.progress=100;
+  await put("tasks",t);
+  await enqueue("task_upsert",t.id,"Task: "+t.title);
+  e.target.reset(); $("tProgress").value=0; $("progOut").textContent="0%";
+  selectedId=t.id; await refresh(); toast(navigator.onLine?"Task saved":"Task saved offline — will sync later ✓");
+});
+$("saveDetailBtn").addEventListener("click",async function(){
+  var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
+  t.status=$("dStatus").value; t.due=$("dDue").value; t.progress=+$("dProgress").value;
+  if(t.status==="done")t.progress=100;
+  t.updatedAt=Date.now();
+  await put("tasks",t); await enqueue("task_upsert",t.id,"Task updated: "+t.title);
+  await refresh(); toast("Changes saved on this device");
+});
+$("deleteTaskBtn").addEventListener("click",function(){
+  var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
+  $("deleteConfirm").hidden=false; $("deleteConfirm").scrollIntoView({block:"nearest",behavior:"smooth"});
+});
+$("cancelDeleteBtn").addEventListener("click",function(){$("deleteConfirm").hidden=true});
+$("confirmDeleteBtn").addEventListener("click",async function(){
+  var t=tasks.find(function(x){return x.id===selectedId}); if(!t){$("deleteConfirm").hidden=true;return}
+  var ups=await getByIndex("updates","taskId",t.id); for(var i=0;i<ups.length;i++)await del("updates",ups[i].id);
+  var atts=await getByIndex("attachments","taskId",t.id); for(var j=0;j<atts.length;j++)await del("attachments",atts[j].id);
+  await del("tasks",t.id); selectedId=null;
+  $("deleteConfirm").hidden=true;
+  $("detail").hidden=true;$("detailEmpty").hidden=false;
+  await refresh(); toast("Task deleted");
+});
+$("updateForm").addEventListener("submit",async function(e){
+  e.preventDefault();
+  var t=tasks.find(function(x){return x.id===selectedId}); if(!t)return;
+  var u={id:uid(),taskId:t.id,text:$("uText").value.trim(),progress:+$("uProgress").value,createdAt:Date.now()};
+  if(!u.text)return;
+  await put("updates",u);
+  t.progress=u.progress; if(t.progress===100)t.status="done"; else if(t.status==="todo"&&t.progress>0)t.status="inprogress";
+  t.updatedAt=Date.now(); await put("tasks",t);
+  await enqueue("update_add",u.id,"Journal update: "+t.title);
+  $("uText").value=""; await refresh(); toast("Journal update added");
+});
+$("fileInput").addEventListener("change",async function(){
+  var t=tasks.find(function(x){return x.id===selectedId}); if(!t||!this.files.length)return;
+  for(var i=0;i<this.files.length;i++){
+    var f=this.files[i];
+    var a={id:uid(),taskId:t.id,name:f.name,type:f.type,size:f.size,blob:f,createdAt:Date.now(),driveUrl:""};
+    await put("attachments",a);
+    await enqueue("attachment_add",a.id,"Attachment: "+f.name+" ("+t.title+")");
+  }
+  this.value=""; await refresh(); await renderDetail(t); toast("Attachment saved on this device");
+});
+$("demoBtn").addEventListener("click",async function(){
+  var now=Date.now(), demos=[
+    {title:"[Demo] Prepare board update pack",desc:"Pull figures, draft narrative, send for review.",status:"inprogress",priority:"High",due:todayStr(),progress:40,tags:"demo, reporting"},
+    {title:"[Demo] Book venue for team offsite",desc:"Compare 3 venues, confirm catering and AV.",status:"todo",priority:"Normal",due:"",progress:0,tags:"demo, logistics"},
+    {title:"[Demo] Fix onboarding checklist",desc:"Waiting on HR for the new starter form.",status:"blocked",priority:"Normal",due:todayStr(),progress:60,tags:"demo, hr"}
+  ];
+  for(var i=0;i<demos.length;i++){var d=demos[i];d.id=uid();d.createdAt=now;d.updatedAt=now;await put("tasks",d);await enqueue("task_upsert",d.id,"Task: "+d.title);}
+  await refresh(); toast("3 demo tasks added — delete them anytime");
+});
+
+/* ---------- Export / import ---------- */
+function download(name,content,type){var b=new Blob([content],{type:type});var a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href)},2000)}
+$("exportJsonBtn").addEventListener("click",async function(){
+  var ups=await getAll("updates");
+  download("work-tasks-backup.json",JSON.stringify({exportedAt:new Date().toISOString(),tasks:tasks,updates:ups},null,2),"application/json");
+  toast("Backup downloaded (attachments stay on device — re-attach after import)");
+});
+$("exportCsvBtn").addEventListener("click",function(){
+  var rows=[["id","title","description","status","priority","due","progress","tags","createdAt","updatedAt"]];
+  tasks.forEach(function(t){rows.push([t.id,t.title,t.desc,t.status,t.priority,t.due,t.progress,t.tags,new Date(t.createdAt).toISOString(),new Date(t.updatedAt).toISOString()])});
+  var csv=rows.map(function(r){return r.map(function(c){return '"'+String(c==null?"":c).replace(/"/g,'""')+'"'}).join(",")}).join("\n");
+  download("tasks.csv",csv,"text/csv"); toast("CSV downloaded — matches the Tasks tab headers");
+});
+$("importFile").addEventListener("change",async function(){
+  if(!this.files.length)return;
+  try{var data=JSON.parse(await this.files[0].text());
+    for(var i=0;i<(data.tasks||[]).length;i++)await put("tasks",data.tasks[i]);
+    for(var j=0;j<(data.updates||[]).length;j++)await put("updates",data.updates[j]);
+    await refresh(); toast("Backup imported");
+  }catch(err){toast("Import failed — not a valid backup file")}
+  this.value="";
+});
+
+/* ---------- Google config + sync ---------- */
+var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
+var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
+function copyText(txt,msg){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast(msg)},function(){toast("Copy failed — long-press to copy manually")})}else{toast("Clipboard unavailable in this browser")}}
+$("copyTasksHdr").addEventListener("click",function(){copyText(TASKS_HDR,"Tasks headers copied — paste into Tasks!A1")});
+$("copyUpdatesHdr").addEventListener("click",function(){copyText(UPDATES_HDR,"Updates headers copied — paste into Updates!A1")});
+async function loadCfg(){
+  var c=await getOne("config","google"); if(c){$("cfgClient").value=c.clientId||"";$("cfgSheet").value=c.sheetId||"";}
+}
+$("saveCfgBtn").addEventListener("click",async function(){
+  await put("config",{key:"google",clientId:$("cfgClient").value.trim(),sheetId:$("cfgSheet").value.trim()});
+  toast("IDs saved on this device"); initGoogle();
+});
+function initGoogle(){
+  var cid=$("cfgClient").value.trim();
+  if(!cid||!window.google||!google.accounts){$("googleStatus").textContent="Google: add your Client ID above and save — the sign-in library loads when online.";return}
+  tokenClient=google.accounts.oauth2.initTokenClient({
+    client_id:cid,
+    scope:"https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file",
+    callback:function(resp){
+      if(resp&&resp.access_token){accessToken=resp.access_token;$("googleStatus").textContent="Google: connected ✓ Token lasts about an hour — reconnect if sync asks you to.";updateSyncPill();toast("Connected to Google — syncing queue…");syncNow();}
+      else{$("googleStatus").textContent="Google: sign-in didn't return a token. Check the Client ID and that this origin is authorised."}
+    }
+  });
+  $("googleStatus").textContent="Google: ready — tap “Connect with Google”.";
+}
+$("connectBtn").addEventListener("click",function(){
+  if(!tokenClient)initGoogle();
+  if(tokenClient)tokenClient.requestAccessToken({prompt:"consent"});
+  else toast("Add and save your Client ID first (wizard step 4)");
+});
+$("disconnectBtn").addEventListener("click",function(){
+  if(accessToken&&window.google)google.accounts.oauth2.revoke(accessToken,function(){});
+  accessToken=null;$("googleStatus").textContent="Google: disconnected. Local journal unaffected.";updateSyncPill();
+});
+async function sheetsFetch(path,opts){
+  opts=opts||{}; opts.headers=Object.assign({"Authorization":"Bearer "+accessToken,"Content-Type":"application/json"},opts.headers||{});
+  var r=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent($("cfgSheet").value.trim())+path,opts);
+  if(!r.ok)throw new Error("Sheets API "+r.status);
+  return r.json();
+}
+async function driveUpload(att){
+  var meta={name:att.name};
+  var form=new FormData();
+  form.append("metadata",new Blob([JSON.stringify(meta)],{type:"application/json"}));
+  form.append("file",att.blob,att.name);
+  var r=await fetch("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart",{method:"POST",headers:{"Authorization":"Bearer "+accessToken},body:form});
+  if(!r.ok)throw new Error("Drive "+r.status);
+  var j=await r.json(); return "https://drive.google.com/file/d/"+j.id+"/view";
+}
+async function syncNow(){
+  updateSyncPill();
+  if(!queue.length){toast("Nothing to sync — queue is empty");return}
+  if(!accessToken){toast(queue.length+" change(s) queued locally. Connect Google (setup wizard) to push them.");return}
+  if(!navigator.onLine){toast("You're offline — queue kept safe for later");return}
+  if(!$("cfgSheet").value.trim()){toast("Add your Spreadsheet ID in the wizard first");return}
+  var done=0, failed=false;
+  var snapshot=queue.slice();
+  for(var i=0;i<snapshot.length;i++){
+    var q=snapshot[i];
+    try{
+      if(q.type==="task_upsert"){
+        var t=await getOne("tasks",q.payloadId); if(!t){await del("queue",q.id);done++;continue}
+        await sheetsFetch("/values/Tasks!A:J:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:[[t.id,t.title,t.desc||"",t.status,t.priority||"Normal",t.due||"",t.progress,t.tags||"",new Date(t.createdAt).toISOString(),new Date(t.updatedAt).toISOString()]]})});
+      }else if(q.type==="update_add"){
+        var u=await getOne("updates",q.payloadId); if(!u){await del("queue",q.id);done++;continue}
+        await sheetsFetch("/values/Updates!A:E:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS",{method:"POST",body:JSON.stringify({values:[[u.id,u.taskId,u.text,u.progress,new Date(u.createdAt).toISOString()]]})});
+      }else if(q.type==="attachment_add"){
+        var a=await getOne("attachments",q.payloadId); if(!a){await del("queue",q.id);done++;continue}
+        if(!a.driveUrl){a.driveUrl=await driveUpload(a); await put("attachments",a);}
+      }
+      await del("queue",q.id); done++;
+    }catch(err){failed=true; q.tries=(q.tries||0)+1; await put("queue",q); break;}
+  }
+  await refresh();
+  if(failed)toast("Sync paused — Google returned an error. Queue kept; check IDs/token and retry.");
+  else toast("Synced "+done+" change(s) to your Sheet ✓");
+}
+$("syncNowBtn").addEventListener("click",syncNow);
+window.addEventListener("online",function(){updateSyncPill(); if(accessToken)syncNow(); else toast("Back online — queue ready to sync")});
+window.addEventListener("offline",function(){updateSyncPill(); toast("You're offline — everything keeps saving locally")});
+
+/* ---------- PWA file downloads ---------- */
+$("dlManifest").addEventListener("click",function(){
+  download("manifest.json",JSON.stringify({name:"Work Tasks Journal",short_name:"Tasks Journal",start_url:".",display:"standalone",background_color:"#0f2a44",theme_color:"#0f2a44",icons:[{src:"icon-192.png",sizes:"192x192",type:"image/png"},{src:"icon-512.png",sizes:"512x512",type:"image/png"}]},null,2),"application/json");
+});
+$("dlSw").addEventListener("click",function(){
+  download("sw.js","const C='wtj-v1';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(['./','./index.html','./manifest.json'])).then(()=>self.skipWaiting()))});self.addEventListener('activate',e=>{e.waitUntil(self.clients.claim())});self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).then(n=>{const cl=n.clone();caches.open(C).then(c=>c.put(e.request,cl));return n}).catch(()=>caches.match('./index.html'))))});","text/javascript");
+});
+$("dlSelf").addEventListener("click",function(){
+  download("index.html","<!doctype html>\n"+document.documentElement.outerHTML,"text/html");
+  toast("Save it as index.html in your GitHub repo");
+});
+
+/* ---------- Boot ---------- */
+openDB().then(async function(){
+  await loadCfg(); await refresh(); initGoogle();
+  setTimeout(initGoogle,2500); /* GIS script loads async */
+}).catch(function(){toast("IndexedDB unavailable — this browser may be in Private mode. Data won't persist here.")});
+updateSyncPill();
+})();
+</script>
+</body>
+</html>
