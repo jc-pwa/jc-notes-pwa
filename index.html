@@ -41,6 +41,8 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .btn:active{transform:translateY(1px) scale(.98)}
 .btn:hover{filter:brightness(1.04)}
 .btn:focus-visible,.chip:focus-visible,.task:focus-visible,summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn:disabled:hover{filter:none}
 .task{transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease}
 .task:hover{transform:translateY(-1px)}
 .icon{width:16px;height:16px;flex:none;vertical-align:-3px}
@@ -59,9 +61,25 @@ input,select,textarea{font:inherit;color:var(--ink)}
 @media (prefers-color-scheme:dark){.alert{background:#241c0d;border-color:#5c4a1f}}
 .alert strong{color:var(--ink)}
 .alert p{margin:3px 0 0;font-size:14px;color:var(--muted)}
-.layout{display:grid;grid-template-columns:380px minmax(0,1fr) 340px;grid-template-areas:"tasks detail newtask";gap:14px;align-items:start}
+.layout{display:grid;grid-template-columns:minmax(360px,1fr) 520px;grid-template-areas:"tasks detail";gap:14px;align-items:start}
 .task-table{width:100%;border-collapse:collapse;font-size:14px}
 .task-table th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);padding:6px 8px;border-bottom:1px solid var(--line)}
+.task-table th.sortable{cursor:pointer;user-select:none;white-space:nowrap}
+.task-table th.sortable:hover{color:var(--ink)}
+.col-desc{display:none}
+#tasksCard.show-desc .col-desc{display:table-cell}
+.desc-cell{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.prog-wrap{display:flex;align-items:center;gap:8px}
+.prog-wrap .mini-bar{flex:1;min-width:56px;margin-top:0}
+.task-card-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.task-card-head h2{margin:0}
+.add-btn{font-size:22px;line-height:1;padding:6px 13px;min-width:44px}
+.modal-overlay{position:fixed;inset:0;background:rgba(15,42,68,.55);display:flex;align-items:flex-start;justify-content:center;padding:20px 14px;z-index:100;overflow:auto}
+.modal-card{width:100%;max-width:560px}
+details.card{padding:0}
+details.card>summary{list-style:none;cursor:pointer;padding:14px 14px 0;font-weight:700;font-size:16px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card .card-body{padding:0 14px 14px}
 .task-table td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
 .task-row{cursor:pointer}
 .task-row:hover{background:var(--surface2)}
@@ -125,17 +143,18 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 .foot{font-size:12.5px;color:var(--muted);text-align:center;margin-top:18px;line-height:1.6}
 .version-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.02em;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);color:#fff;vertical-align:middle;margin-left:8px;white-space:nowrap}
 .stickybar{position:-webkit-sticky;position:sticky;top:0;z-index:50;background:var(--navy);color:#fff;padding-top:env(safe-area-inset-top,0px);box-shadow:0 2px 10px rgba(0,0,0,.18)}
-.stickybar-inner{max-width:1180px;margin:0 auto;padding:7px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:13px}
+.stickybar-inner{max-width:none;margin:0 auto;padding:6px 20px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:nowrap;font-size:13px}
+.stickybar .statuses{flex:1;justify-content:center;min-width:0}
 .stickybar .appname{font-weight:700;white-space:nowrap}
 .stickybar .statuses{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
 .stickybar .spill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.22);white-space:nowrap;font-weight:600;font-size:12.5px;color:#fff;font:inherit}
 .stickybar .spill.clickable{cursor:pointer;border-color:rgba(255,255,255,.55)}
 .stickybar .sticky-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .stickybar .dot{width:8px;height:8px}
-@media (max-width:560px){.stickybar .spill.gstatus{display:none}}
+@media (max-width:640px){.stickybar-inner{padding:6px 10px;gap:6px}#stickySyncPill{display:none}.stickybar .appname{font-size:15px}.stickybar .spill{padding:4px 8px}}
 .kbd-note{font-size:12.5px;color:var(--muted)}
-@media (max-width:1250px){.layout{grid-template-columns:360px minmax(0,1fr);grid-template-areas:"tasks detail" "newtask detail"}}
-@media (max-width:860px){.layout{grid-template-columns:1fr;grid-template-areas:"tasks" "detail" "newtask"}.stats{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr}}
+@media (max-width:1250px){.layout{grid-template-columns:minmax(320px,1fr) 460px;grid-template-areas:"tasks detail"}}
+@media (max-width:860px){.layout{grid-template-columns:1fr;grid-template-areas:"tasks" "detail"}.stats{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr}}
 @media (max-width:420px){.stats{grid-template-columns:repeat(2,1fr)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
@@ -143,15 +162,14 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 <body>
 <div class="stickybar" role="status" aria-label="App status">
   <div class="stickybar-inner">
-    <span class="appname">Work Tasks Journal <span class="version-badge" id="stickyVersionBadge">v1.3</span></span>
+    <span class="appname">Work Tasks Journal <span class="version-badge" id="stickyVersionBadge">v1.4</span></span>
     <span class="statuses">
       <button type="button" class="spill" id="stickyNetPill" title="Connection status"><span class="dot" id="stickyNetDot"></span><span id="stickyNetLabel">Checking…</span></button>
       <span class="spill" id="stickySyncPill">Sync: local only</span>
-      <span class="spill gstatus" id="stickyGoogleStatus">Google: not connected</span>
     </span>
     <span class="sticky-actions">
       <button class="btn btn-navy btn-sm" id="syncNowBtn" type="button">Sync now</button>
-      <a class="btn btn-ghostlight btn-sm" href="#setup">Connect</a>
+      <a class="btn btn-ghostlight btn-sm" id="connectAnchor" href="#setup">Connect</a>
     </span>
   </div>
 </div>
@@ -167,16 +185,11 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
 
   <div class="layout">
     <!-- LEFT: list + new task -->
-    <section class="card" aria-label="Tasks" style="grid-area:tasks">
-      <h2>Tasks</h2>
+    <section class="card" id="tasksCard" aria-label="Tasks" style="grid-area:tasks">
+      <div class="task-card-head"><h2>Tasks</h2><button class="btn btn-sm add-btn" id="addTaskBtn" type="button" aria-label="Add task" title="Add task">+</button></div>
       <p class="sub">Saved on this device · works offline.</p>
       <div class="toolbar">
         <input class="field" id="search" type="search" placeholder="Search tasks…" aria-label="Search tasks"/>
-        <select class="field" id="sortSel" style="flex:0 1 150px" aria-label="Sort tasks">
-          <option value="due">Sort: due date</option>
-          <option value="updated">Sort: recently updated</option>
-          <option value="progress">Sort: progress</option>
-        </select>
       </div>
       <div class="chips" id="filterChips" role="group" aria-label="Filter by status">
         <button class="chip active" data-f="all" type="button">All</button>
@@ -249,35 +262,38 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         </div>
     </section>
 
-    <!-- NEW TASK: its own card -->
-    <section class="card" id="newTaskCard" aria-label="New task" style="grid-area:newtask">
-      <h2>New task</h2>
-      <form id="taskForm">
-        <label for="tTitle">Title *</label>
-        <input class="field" id="tTitle" required placeholder="e.g. Q3 report — draft figures"/>
-        <label for="tDesc">Notes</label>
-        <textarea class="field" id="tDesc" placeholder="Notes, context, links…"></textarea>
-        <div class="row2">
-          <div><label for="tStatus">Status</label>
-            <select class="field" id="tStatus"><option value="todo">To do</option><option value="inprogress">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select></div>
-          <div><label for="tPriority">Priority</label>
-            <select class="field" id="tPriority"><option>Normal</option><option>High</option><option>Low</option></select></div>
-        </div>
-        <div class="row2">
-          <div><label for="tDue">Due date</label><input class="field" id="tDue" type="date"/></div>
-          <div><label for="tProgress">Progress: <span id="progOut">0%</span></label><input id="tProgress" type="range" min="0" max="100" step="5" value="0" style="width:100%;min-height:44px"/></div>
-        </div>
-        <label for="tTags">Tags (comma-separated)</label>
-        <input class="field" id="tTags" placeholder="finance, client-a"/>
-        <button class="btn btn-primary" type="submit" style="width:100%;margin-top:14px">Add task</button>
-      </form>
-      <button class="btn btn-sm" id="demoBtn" type="button" style="margin-top:10px;width:100%">Load demo tasks</button>
-    </section>
+    <!-- NEW TASK: modal, opened by the + on the Tasks card -->
+    <div class="modal-overlay" id="newTaskModal" hidden>
+      <section class="card modal-card" aria-label="New task">
+        <div class="task-card-head"><h2>New task</h2><button class="btn btn-sm" id="closeNewTaskBtn" type="button" aria-label="Close">✕</button></div>
+        <form id="taskForm">
+          <label for="tTitle">Title *</label>
+          <input class="field" id="tTitle" required placeholder="e.g. Q3 report — draft figures"/>
+          <label for="tDesc">Notes</label>
+          <textarea class="field" id="tDesc" placeholder="Notes, context, links…"></textarea>
+          <div class="row2">
+            <div><label for="tStatus">Status</label>
+              <select class="field" id="tStatus"><option value="todo">To do</option><option value="inprogress">In progress</option><option value="blocked">Blocked</option><option value="done">Done</option></select></div>
+            <div><label for="tPriority">Priority</label>
+              <select class="field" id="tPriority"><option>Normal</option><option>High</option><option>Low</option></select></div>
+          </div>
+          <div class="row2">
+            <div><label for="tDue">Due date</label><input class="field" id="tDue" type="date"/></div>
+            <div><label for="tProgress">Progress: <span id="progOut">0%</span></label><input id="tProgress" type="range" min="0" max="100" step="5" value="0" style="width:100%;min-height:44px"/></div>
+          </div>
+          <label for="tTags">Tags (comma-separated)</label>
+          <input class="field" id="tTags" placeholder="finance, client-a"/>
+          <button class="btn btn-primary" type="submit" style="width:100%;margin-top:14px">Add task</button>
+        </form>
+        <button class="btn btn-sm" id="demoBtn" type="button" style="margin-top:10px;width:100%">Load demo tasks</button>
+      </section>
+    </div>
   </div>
 
   <div class="grid2">
-    <section class="card" aria-label="Sync queue">
-      <h2>Sync queue</h2>
+    <details class="card" id="queueDetails" aria-label="Sync queue">
+      <summary>Sync queue</summary>
+      <div class="card-body">
       <p class="sub" id="queueSub">Changes waiting to sync.</p>
       <div id="queueList"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
@@ -287,44 +303,39 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
         <input id="importFile" type="file" accept=".json" hidden/>
       </div>
       <p class="kbd-note">Tip: download a JSON backup before switching phones.</p>
-    </section>
+      </div>
+    </details>
 
-    <section class="card" id="setup" aria-label="Connect Google">
-      <h2>Connect Google</h2>
-      <p class="sub">Sync to your own Google Sheet + Drive.</p>
+    <details class="card" id="setupDetails" aria-label="Connect Google">
+      <summary>Connect Google</summary>
+      <div class="card-body" id="setup">
+      <label for="cfgSheet">Spreadsheet ID</label>
+      <input class="field mono" id="cfgSheet" placeholder="1AbC…" autocomplete="off"/>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <button class="btn btn-primary btn-sm" id="saveCfgBtn" type="button" disabled>Save ID</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
         <button class="btn btn-primary btn-sm" id="connectBtn" type="button">Connect with Google</button>
-        <button class="btn btn-sm" id="disconnectBtn" type="button">Disconnect</button>
+        <button class="btn btn-sm" id="disconnectBtn" type="button" disabled>Disconnect</button>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+        <button class="btn btn-sm" id="checkFormatBtn" type="button" disabled>Check sheet format</button>
+        <button class="btn btn-primary btn-sm" id="fixFormatBtn" type="button" disabled>Format this sheet</button>
+      </div>
+      <div id="disconnectConfirm" hidden style="margin-top:12px;border:1px solid #f3c6c0;background:var(--red-bg);border-radius:10px;padding:12px">
+        <p style="margin:0 0 10px;font-size:14px"><strong>Disconnect Google?</strong><br/><span style="color:var(--muted)">Sync stops, but everything stays saved on this device.</span></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-sm" id="cancelDisconnectBtn" type="button">Stay connected</button>
+          <button class="btn btn-sm" id="confirmDisconnectBtn" type="button" style="background:var(--red);border-color:var(--red);color:#fff">Yes, disconnect</button>
+        </div>
       </div>
       <p class="kbd-note" id="googleStatus" style="margin-top:10px">Google: not connected. Local journal works regardless.</p>
-      <div id="sheetFormatBox" style="margin-top:10px;border:1px solid var(--line,#d8dee6);border-radius:10px;padding:12px">
-        <p style="margin:0 0 8px;font-size:14px"><strong>Sheet format</strong> <span id="sheetFormatStatus">Not checked yet — sheet format v1 (app v1.3) needs Tasks and Updates tabs.</span></p>
-        <p class="sub" id="sheetFormatDetail" style="margin:0 0 10px">Connect Google first, then check. If the Sheet is empty or in an old format, you will be asked to fix it here — nothing is changed until you tap “Format this sheet”.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn btn-sm" id="checkFormatBtn" type="button">Check sheet format</button>
-          <button class="btn btn-primary btn-sm" id="fixFormatBtn" type="button" hidden>Format this sheet for v1</button>
-        </div>
+      <p class="kbd-note" id="sheetFormatStatus" style="margin-top:4px">Sheet format: not checked yet.</p>
       </div>
-      <details>
-        <summary>Connection details (set up separately, stored only on this device)</summary>
-        <p class="sub" style="margin-top:8px">Saved only on this device — never in this public page.</p>
-        <label for="cfgClient">OAuth Client ID</label>
-        <input class="field mono" id="cfgClient" placeholder="1234567890-abc….apps.googleusercontent.com" autocomplete="off"/>
-        <label for="cfgSheet">Spreadsheet ID</label>
-        <input class="field mono" id="cfgSheet" placeholder="1AbC…" autocomplete="off"/>
-        <p class="sub" style="margin-top:8px">Sheet tabs: Tasks and Updates.</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-          <button class="btn btn-sm" id="copyTasksHdr" type="button">Copy Tasks headers</button>
-          <button class="btn btn-sm" id="copyUpdatesHdr" type="button">Copy Updates headers</button>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-          <button class="btn btn-primary btn-sm" id="saveCfgBtn" type="button">Save IDs on this device</button>
-        </div>
-      </details>
-    </section>
+    </details>
   </div>
 
-  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.3</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
+  <p class="foot">Your data lives on this device and in your own Sheet/Drive — nowhere else.<br/>App version <span class="mono">v1.4</span> · Sheet format <span class="mono">v1</span> · Sheet tabs: <span class="mono">Tasks</span> and <span class="mono">Updates</span> · Sync scopes requested: Sheets + Drive file access only.</p>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -362,7 +373,9 @@ function getOne(name,id){return new Promise(function(res,rej){var q=store(name,"
 function getByIndex(name,idx,val){return new Promise(function(res,rej){var q=store(name,"readonly").index(idx).getAll(val);q.onsuccess=function(){res(q.result||[])};q.onerror=function(){rej(q.error)}})}
 
 /* ---------- State ---------- */
-var tasks=[], updatesCache={}, attachCache={}, queue=[], selectedId=null, filter="all", accessToken=null, tokenClient=null;
+var tasks=[], updatesCache={}, attachCache={}, queue=[], selectedId=null, filter="all", accessToken=null, tokenClient=null, savedSheetId="";
+var sortKey="due", sortDir=1; /* default: due date ascending; header click cycles asc -> desc -> back to default */
+var STATUS_ORDER={todo:0,inprogress:1,blocked:2,done:3};
 var STATUS={todo:["To do","b-todo"],inprogress:["In progress","b-prog"],blocked:["Blocked","b-block"],done:["Done","b-done"]};
 
 async function enqueue(type,payloadId,label){
@@ -395,27 +408,47 @@ function filtered(){
     if(q&&!(t.title+" "+(t.desc||"")+" "+(t.tags||"")).toLowerCase().includes(q))return false;
     return true;
   });
-  var s=$("sortSel").value;
+  var k=sortKey, d=sortDir;
   list.sort(function(a,b){
-    if(s==="due")return (a.due||"9999")<(b.due||"9999")?-1:1;
-    if(s==="progress")return b.progress-a.progress;
-    return b.updatedAt-a.updatedAt;
+    if(k==="due"){
+      if(!a.due&&!b.due)return 0;
+      if(!a.due)return 1; /* no due date always last */
+      if(!b.due)return -1;
+      return (a.due<b.due?-1:a.due>b.due?1:0)*d;
+    }
+    var cmp=0;
+    if(k==="task")cmp=a.title.localeCompare(b.title);
+    else if(k==="status")cmp=(STATUS_ORDER[a.status]!==undefined?STATUS_ORDER[a.status]:9)-(STATUS_ORDER[b.status]!==undefined?STATUS_ORDER[b.status]:9);
+    else if(k==="progress")cmp=a.progress-b.progress;
+    return cmp*d;
   });
   return list;
 }
 function renderList(){
   var el=$("taskList"), list=filtered();
-  if(!tasks.length){el.innerHTML='<div class="empty"><b>No tasks yet</b>Add your first task in the New task card — it saves on this device straight away, even with no signal.</div>';return}
+  if(!tasks.length){el.innerHTML='<div class="empty"><b>No tasks yet</b>Tap + at the top of the Tasks card — it saves on this device straight away, even with no signal.</div>';return}
   if(!list.length){el.innerHTML='<div class="empty"><b>Nothing matches</b>Try a different search or filter.</div>';return}
-  el.innerHTML='<table class="task-table"><thead><tr><th>Task</th><th>Status</th><th>Progress</th><th>Due</th></tr></thead><tbody>'
+  function ind(key){return sortKey===key?(sortDir===1?" ▲":" ▼"):""}
+  el.innerHTML='<table class="task-table"><thead><tr><th class="sortable" data-sort="task">Task'+ind("task")+'</th><th class="col-desc">Description</th><th class="sortable" data-sort="status">Status'+ind("status")+'</th><th class="sortable" data-sort="progress">Progress'+ind("progress")+'</th><th class="sortable" data-sort="due">Due'+ind("due")+'</th></tr></thead><tbody>'
     +list.map(function(t){
     var st=STATUS[t.status]||STATUS.todo, over=isOverdue(t);
     return '<tr class="task-row'+(t.id===selectedId?" sel":"")+'" data-id="'+t.id+'" tabindex="0">'
       +'<td><span class="tt">'+esc(t.title)+'</span>'+(t.tags?'<br/><span style="color:var(--muted);font-size:12px"># '+esc(t.tags)+'</span>':'')+'</td>'
+      +'<td class="col-desc"><span class="desc-cell">'+esc(t.desc||"")+'</span></td>'
       +'<td><span class="badge '+(over?"b-over":st[1])+'">'+(over?"Overdue":st[0])+'</span></td>'
-      +'<td><span>'+t.progress+'%</span><span class="mini-bar"><i style="width:'+t.progress+'%"></i></span></td>'
+      +'<td><span class="prog-wrap"><span class="mini-bar"><i style="width:'+t.progress+'%"></i></span><span>'+t.progress+'%</span></span></td>'
       +'<td style="white-space:nowrap">'+fmtDate(t.due)+'</td></tr>';
   }).join("")+'</tbody></table>';
+  Array.prototype.forEach.call(el.querySelectorAll("th.sortable"),function(h){
+    h.addEventListener("click",function(){
+      var key=h.getAttribute("data-sort");
+      if(sortKey!==key){sortKey=key;sortDir=1}
+      else if(sortDir===1){sortDir=-1}
+      else{sortKey="due";sortDir=1} /* third click clears back to the default: due date ascending */
+      renderList();
+    });
+  });
+  updateDescVisibility();
   Array.prototype.forEach.call(el.querySelectorAll(".task-row"),function(r){
     r.addEventListener("click",function(){selectTask(r.getAttribute("data-id"))});
     r.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();selectTask(r.getAttribute("data-id"))}});
@@ -452,6 +485,7 @@ async function renderDetail(t){
 }
 function renderQueue(){
   var el=$("queueList");
+  var qd=$("queueDetails"); if(qd)qd.open=queue.length>0; /* collapsed by default; opens when there is something waiting */
   $("queueSub").textContent=queue.length?queue.length+" change(s) waiting to sync.":"Queue is empty.";
   el.innerHTML=queue.slice(0,12).map(function(q){
     return '<div class="queue-item"><span>'+esc(q.label)+'</span><span style="color:var(--muted)">'+fmtTime(q.createdAt)+'</span></div>';
@@ -475,18 +509,29 @@ function updateSyncPill(){
   else if(queue.length)txt="Sync: "+queue.length+" pending — tap Sync now";
   else txt="Sync: connected ✓";
   var sp=$("stickySyncPill"); if(sp)sp.textContent=txt;
-  var g=$("googleStatus"), sg=$("stickyGoogleStatus"); if(g&&sg)sg.textContent=g.textContent;
+  updateConnectButtons();
 }
 if($("stickyNetPill"))$("stickyNetPill").addEventListener("click",function(){
-  if(navigator.onLine&&!accessToken){var s=$("setup");if(s)s.scrollIntoView({behavior:"smooth",block:"start"});var c=$("connectBtn");if(c)c.focus()}
+  if(navigator.onLine&&!accessToken){var s=$("setupDetails");if(s){s.open=true;s.scrollIntoView({behavior:"smooth",block:"start"})}var c=$("connectBtn");if(c)c.focus()}
   else if(!navigator.onLine)toast("You're offline — everything keeps saving locally");
 });
+if($("connectAnchor"))$("connectAnchor").addEventListener("click",function(){var s=$("setupDetails");if(s)s.open=true});
+/* Description column: show only when the Tasks card itself is wide enough (>=650px) */
+function updateDescVisibility(){var c=$("tasksCard");if(c)c.classList.toggle("show-desc",c.offsetWidth>=650)}
+if(window.ResizeObserver&&$("tasksCard")){new ResizeObserver(updateDescVisibility).observe($("tasksCard"))}
+window.addEventListener("resize",updateDescVisibility);
 
 /* ---------- Task actions ---------- */
 $("tProgress").addEventListener("input",function(){$("progOut").textContent=this.value+"%"});
 $("uProgress").addEventListener("input",function(){$("uProgOut").textContent="Will set progress to "+this.value+"% with this update."});
 $("search").addEventListener("input",renderList);
-$("sortSel").addEventListener("change",renderList);
+/* New task is a modal, opened by the + on the Tasks card */
+function openNewTask(){$("newTaskModal").hidden=false;setTimeout(function(){var f=$("tTitle");if(f)f.focus()},50)}
+function closeNewTask(){$("newTaskModal").hidden=true}
+if($("addTaskBtn"))$("addTaskBtn").addEventListener("click",openNewTask);
+if($("closeNewTaskBtn"))$("closeNewTaskBtn").addEventListener("click",closeNewTask);
+if($("newTaskModal"))$("newTaskModal").addEventListener("click",function(e){if(e.target===$("newTaskModal"))closeNewTask()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&$("newTaskModal")&&!$("newTaskModal").hidden)closeNewTask()});
 $("filterChips").addEventListener("click",function(e){
   var b=e.target.closest(".chip"); if(!b)return;
   Array.prototype.forEach.call(this.querySelectorAll(".chip"),function(c){c.classList.remove("active")});
@@ -500,6 +545,7 @@ $("taskForm").addEventListener("submit",async function(e){
   await put("tasks",t);
   await enqueue("task_upsert",t.id,"Task: "+t.title);
   e.target.reset(); $("tProgress").value=0; $("progOut").textContent="0%";
+  closeNewTask();
   selectedId=t.id; await refresh(); toast(navigator.onLine?"Task saved":"Task saved offline — will sync later ✓");
 });
 $("editDescBtn").addEventListener("click",function(){
@@ -567,6 +613,7 @@ $("demoBtn").addEventListener("click",async function(){
     {title:"[Demo] Fix onboarding checklist",desc:"Waiting on HR for the new starter form.",status:"blocked",priority:"Normal",due:todayStr(),progress:60,tags:"demo, hr"}
   ];
   for(var i=0;i<demos.length;i++){var d=demos[i];d.id=uid();d.createdAt=now;d.updatedAt=now;await put("tasks",d);await enqueue("task_upsert",d.id,"Task: "+d.title);}
+  closeNewTask();
   await refresh(); toast("3 demo tasks added — delete them anytime");
 });
 
@@ -597,15 +644,27 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="1.3"; /* app version: 1.1, 1.2, 1.3 … until a major feature update, then 2.0 */
+var APP_VERSION="1.4"; /* app version: 1.1, 1.2, 1.3, 1.4 … until a major feature update, then 2.0 */
+var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
-function setGoogleStatus(txt){var g=$("googleStatus");if(g)g.textContent=txt;var s=$("stickyGoogleStatus");if(s)s.textContent=txt}
+function setGoogleStatus(txt){var g=$("googleStatus");if(g)g.textContent=txt}
+/* Dynamic button states (Connect card): Save ID needs a Spreadsheet ID typed; Check/Format need a saved ID + Google connected; Disconnect needs Google connected. Greyed = disabled. */
+function updateConnectButtons(){
+  var hasSaved=!!savedSheetId;
+  var fieldHas=!!(($("cfgSheet").value||"").trim());
+  var sb=$("saveCfgBtn"); if(sb)sb.disabled=!fieldHas;
+  var connected=!!accessToken;
+  var cf=$("checkFormatBtn"); if(cf)cf.disabled=!(hasSaved&&connected);
+  var ff=$("fixFormatBtn"); if(ff)ff.disabled=!(hasSaved&&connected);
+  var db=$("disconnectBtn"); if(db)db.disabled=!connected;
+}
+if($("cfgSheet"))$("cfgSheet").addEventListener("input",updateConnectButtons);
 var TASKS_COLS=["id","title","description","status","priority","due","progress","tags","createdAt","updatedAt"];
 var UPDATES_COLS=["id","taskId","text","progress","createdAt"];
 var META_COLS=["key","value"];
 var sheetFormat={checked:false,ok:false,version:null,issues:[],missingTabs:[],columnMap:{}};
-function sheetIdVal(){return ($("cfgSheet").value||"").trim()}
+function sheetIdVal(){return savedSheetId}
 function colLetter(n){var s="";while(n>=0){s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)-1}return s}
 async function sheetsMeta(){
   var r=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(sheetIdVal()),{headers:{"Authorization":"Bearer "+accessToken}});
@@ -620,9 +679,9 @@ async function getMetaVersion(){
 }
 async function checkSheetFormat(opts){
   opts=opts||{};
-  var box=$("sheetFormatStatus"), det=$("sheetFormatDetail"), fix=$("fixFormatBtn");
-  if(!accessToken){if(box)box.textContent="Not checked — connect Google first.";return sheetFormat}
-  if(!sheetIdVal()){if(box)box.textContent="Not checked — add a Spreadsheet ID in Connection details first.";return sheetFormat}
+  var box=$("sheetFormatStatus"), fix=$("fixFormatBtn");
+  if(!accessToken){if(box)box.textContent="Sheet format: not checked — connect Google first.";return sheetFormat}
+  if(!sheetIdVal()){if(box)box.textContent="Sheet format: not checked — add a Spreadsheet ID and tap Save ID first.";return sheetFormat}
   if(box)box.textContent="Checking sheet format…";
   try{
     var meta=await sheetsMeta();
@@ -645,14 +704,12 @@ async function checkSheetFormat(opts){
     if(ver===null&&!missingTabs.length&&!issues.length)issues.push("No _meta tab yet — will be added when formatting (v"+SCHEMA_VERSION+").");
     var ok=!missingTabs.length&&issues.filter(function(i){return i.indexOf("No _meta")!==0}).length===0&&!(ver!==null&&ver>SCHEMA_VERSION);
     sheetFormat={checked:true,ok:ok,version:ver,issues:issues,missingTabs:missingTabs,columnMap:maps,headers:headers};
-    if(box)box.textContent=ok?("✓ Sheet format OK — v"+(ver===null?SCHEMA_VERSION:ver)+" (app v"+APP_VERSION+", Tasks + Updates)") : ("Sheet needs formatting — "+issues.join("; "));
-    if(det)det.textContent=ok?"Matches this app version. Future versions add missing columns — they never overwrite your data.":"Tap “Format this sheet” to create missing tabs and headers. Existing rows are kept.";
-    if(fix)fix.hidden=!(!ok&&!(ver!==null&&ver>SCHEMA_VERSION));
+    if(box)box.textContent=ok?("✓ Sheet format OK — v"+(ver===null?SCHEMA_VERSION:ver)+" (app v"+APP_VERSION+", Tasks + Updates)") : ("Sheet format: needs formatting — "+issues.join("; "));
+    updateConnectButtons(); /* Format stays enabled whenever a saved ID + connection exist, per the button rules */
     return sheetFormat;
   }catch(err){
     sheetFormat={checked:true,ok:false,version:null,issues:["Could not read the Sheet: "+err.message],missingTabs:[],columnMap:{}};
-    if(box)box.textContent="Could not check the Sheet — "+err.message+". Check the Sheet ID and that you signed in with an account that can open it.";
-    if(fix)fix.hidden=true;
+    if(box)box.textContent="Sheet format: could not check — "+err.message+". Check the Sheet ID and that you signed in with an account that can open it.";
     return sheetFormat;
   }
 }
@@ -689,29 +746,28 @@ async function fixSheetFormat(){
     if(!fmt.ok){await sleep(1500); fmt=await checkSheetFormat()}
     if(fmt.ok){
       toast("✓ Sheet format OK — v"+SCHEMA_VERSION+" (app v"+APP_VERSION+")");
-      var sb=$("sheetFormatBox"); if(sb)sb.scrollIntoView({block:"nearest",behavior:"smooth"});
+      var sb=$("setupDetails"); if(sb)sb.scrollIntoView({block:"nearest",behavior:"smooth"});
       if(queue.length)syncNow();
     }else{
       toast("Formatting finished, but the re-check still shows issues — see Connect Google");
     }
   }catch(err){toast("Could not format the Sheet — "+err.message); if(box)box.textContent="Could not format the Sheet — "+err.message}
-  if(btn){btn.disabled=false;btn.textContent="Format this sheet for v"+SCHEMA_VERSION}
+  if(btn){btn.textContent="Format this sheet"} updateConnectButtons();
 }
 if($("checkFormatBtn"))$("checkFormatBtn").addEventListener("click",function(){checkSheetFormat()});
 if($("fixFormatBtn"))$("fixFormatBtn").addEventListener("click",function(){fixSheetFormat()});
-function copyText(txt,msg){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast(msg)},function(){toast("Copy failed — long-press to copy manually")})}else{toast("Clipboard unavailable in this browser")}}
-if($("copyTasksHdr"))$("copyTasksHdr").addEventListener("click",function(){copyText(TASKS_HDR,"Tasks headers copied — paste into Tasks!A1")});
-if($("copyUpdatesHdr"))$("copyUpdatesHdr").addEventListener("click",function(){copyText(UPDATES_HDR,"Updates headers copied — paste into Updates!A1")});
 async function loadCfg(){
-  var c=await getOne("config","google"); if(c){$("cfgClient").value=c.clientId||"";$("cfgSheet").value=c.sheetId||"";}
+  var c=await getOne("config","google"); if(c){savedSheetId=c.sheetId||"";$("cfgSheet").value=savedSheetId;}
+  updateConnectButtons();
 }
 $("saveCfgBtn").addEventListener("click",async function(){
-  await put("config",{key:"google",clientId:$("cfgClient").value.trim(),sheetId:$("cfgSheet").value.trim()});
-  toast("IDs saved on this device"); initGoogle();
+  savedSheetId=$("cfgSheet").value.trim();
+  await put("config",{key:"google",clientId:EMBEDDED_CLIENT_ID,sheetId:savedSheetId});
+  toast("Spreadsheet ID saved on this device"); initGoogle(); updateConnectButtons();
 });
 function initGoogle(){
-  var cid=$("cfgClient").value.trim();
-  if(!cid||!window.google||!google.accounts){$("googleStatus").textContent="Google: add your Client ID in Connection details and save — the sign-in library loads when online.";return}
+  var cid=EMBEDDED_CLIENT_ID;
+  if(!window.google||!google.accounts){$("googleStatus").textContent="Google: ready — tap “Connect with Google”. (Sign-in library loads when online.)";return}
   tokenClient=google.accounts.oauth2.initTokenClient({
     client_id:cid,
     scope:"https://www.googleapis.com/auth/spreadsheets https://www.googleapis.com/auth/drive.file",
@@ -725,15 +781,21 @@ function initGoogle(){
 $("connectBtn").addEventListener("click",function(){
   if(!tokenClient)initGoogle();
   if(tokenClient)tokenClient.requestAccessToken({prompt:"consent"});
-  else toast("Add and save your Client ID first (Connection details)");
+  else toast("Google sign-in library hasn't loaded yet — check you're online and retry");
 });
 $("disconnectBtn").addEventListener("click",function(){
+  if(!accessToken)return;
+  var dc=$("disconnectConfirm"); if(dc){dc.hidden=false;dc.scrollIntoView({block:"nearest",behavior:"smooth"})}
+});
+$("cancelDisconnectBtn").addEventListener("click",function(){$("disconnectConfirm").hidden=true});
+$("confirmDisconnectBtn").addEventListener("click",function(){
   if(accessToken&&window.google)google.accounts.oauth2.revoke(accessToken,function(){});
-  accessToken=null;$("googleStatus").textContent="Google: disconnected. Local journal unaffected.";updateSyncPill();
+  accessToken=null;$("disconnectConfirm").hidden=true;
+  $("googleStatus").textContent="Google: disconnected. Local journal unaffected.";updateSyncPill();toast("Disconnected from Google");
 });
 async function sheetsFetch(path,opts){
   opts=opts||{}; opts.headers=Object.assign({"Authorization":"Bearer "+accessToken,"Content-Type":"application/json"},opts.headers||{});
-  var r=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent($("cfgSheet").value.trim())+path,opts);
+  var r=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(sheetIdVal())+path,opts);
   if(!r.ok)throw new Error("Sheets API "+r.status);
   return r.json();
 }
@@ -751,7 +813,7 @@ async function syncNow(){
   if(!queue.length){toast("Nothing to sync — queue is empty");return}
   if(!accessToken){toast(queue.length+" change(s) queued locally. Connect Google to push them.");return}
   if(!navigator.onLine){toast("You're offline — queue kept safe for later");return}
-  if(!$("cfgSheet").value.trim()){toast("Add your Spreadsheet ID in Connection details first");return}
+  if(!sheetIdVal()){toast("Add your Spreadsheet ID and tap Save ID first");return}
   var fmt=await checkSheetFormat();
   if(!fmt.ok){toast("Sheet format needs attention — tap “Format this sheet” in Connect Google. Queue kept safely.");return}
   var done=0, failed=false;
@@ -784,7 +846,7 @@ window.addEventListener("offline",function(){updateSyncPill(); toast("You're off
 
 /* ---------- Boot ---------- */
 openDB().then(async function(){
-  await loadCfg(); await refresh(); initGoogle();
+  await loadCfg(); await refresh(); initGoogle(); updateDescVisibility();
   setTimeout(initGoogle,2500); /* GIS script loads async */
 }).catch(function(){toast("IndexedDB unavailable — this browser may be in Private mode. Data won't persist here.")});
 /* Version badges follow APP_VERSION, so v1.1 / 1.2 / 2.0 only ever changes in one place */
