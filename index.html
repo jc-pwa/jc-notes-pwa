@@ -484,7 +484,7 @@ pre{background:#0f1e2e;color:#dbeafe;border-radius:10px;padding:12px;overflow:au
   </div>
 
 
-  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v2.6</span> · Sheet version <span class="mono">v1</span></span></p>
+  <p class="foot"><span>Your data lives on this device and in your own Sheet/Drive — nowhere else.</span><span class="foot-ver">App version <span class="mono">v2.7</span> · Sheet version <span class="mono">v1</span></span></p>
   <p class="foot-danger"><button type="button" class="link-btn" id="clearAllBtn">Remove all data</button></p>
 </div>
 
@@ -1040,7 +1040,7 @@ $("importFile").addEventListener("change",async function(){
 var TASKS_HDR="id\ttitle\tdescription\tstatus\tpriority\tdue\tprogress\ttags\tcreatedAt\tupdatedAt";
 var UPDATES_HDR="id\ttaskId\ttext\tprogress\tcreatedAt";
 /* ---------- Sheet format, versioned (v1) ---------- */
-var APP_VERSION="2.6"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
+var APP_VERSION="2.7"; /* app version: 1.1 … 1.20 … until a major feature update, then 2.0 (numeric comparison, so 1.10 > 1.9) */
 var EMBEDDED_CLIENT_ID="213022940758-187bgq59m8b5va2uel3thkhqcgml9mcf.apps.googleusercontent.com"; /* Google OAuth Client ID — a public identifier, not a secret; only works from the authorised origin https://jc-pwa.github.io */
 var SCHEMA_VERSION=1; /* sheet format version, separate from app version */
 function sleep(ms){return new Promise(function(res){setTimeout(res,ms)})}
@@ -1063,7 +1063,7 @@ var sheetFormat={checked:false,ok:false,version:null,issues:[],missingTabs:[],co
 function sheetIdVal(){return savedSheetId}
 function colLetter(n){var s="";while(n>=0){s=String.fromCharCode(65+n%26)+s;n=Math.floor(n/26)-1}return s}
 async function sheetsMeta(){
-  var r=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(sheetIdVal()),{headers:{"Authorization":"Bearer "+accessToken}});
+  var r=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(sheetIdVal()),{headers:{"Authorization":"Bearer "+accessToken},cache:"no-store"});
   if(!r.ok)throw new Error("Sheets API "+r.status);
   return r.json();
 }
@@ -1189,7 +1189,7 @@ $("confirmDisconnectBtn").addEventListener("click",function(){
   $("googleStatus").textContent="Google: disconnected. Local journal unaffected.";updateSyncPill();closeConnect();toast("Disconnected from Google");
 });
 async function sheetsFetch(path,opts){
-  opts=opts||{}; opts.headers=Object.assign({"Authorization":"Bearer "+accessToken,"Content-Type":"application/json"},opts.headers||{});
+  opts=opts||{}; opts.headers=Object.assign({"Authorization":"Bearer "+accessToken,"Content-Type":"application/json"},opts.headers||{}); opts.cache="no-store"; /* Sheet reads must always hit the network — a cached header row would hide later writes */
   var r=await fetch("https://sheets.googleapis.com/v4/spreadsheets/"+encodeURIComponent(sheetIdVal())+path,opts);
   if(!r.ok)throw new Error("Sheets API "+r.status);
   return r.json();
@@ -1495,6 +1495,7 @@ openDB().then(async function(){
   await loadCfg(); await refresh(); if(!document.documentElement.classList.contains("touch"))setCalVisible(true); /* v2.3: desktop shows the calendar by default */ initGoogle(); updateDescVisibility(); checkForUpdate();
   setTimeout(initGoogle,2500); /* GIS script loads async */
 }).catch(function(){toast("IndexedDB unavailable — this browser may be in Private mode. Data won't persist here.")});
+/* v2.7: The service worker no longer caches cross-origin requests, and Sheets reads use cache:"no-store". The old worker cached EVERY GET — including the Sheets API reads — so after "Format this sheet" wrote the missing "deleted" header, every re-check kept reading the cached 10-column row and still reported it missing. That is why formatting seemed to do nothing.
 /* v2.6: Disabled primary buttons (e.g. "Format this sheet" while disconnected) now render grey instead of solid green, so they read as disabled like the other buttons.
 /* v2.5: A "Google connection" button sits next to Sync now at the top of the Sync queue popup, opening the Connect Google modal (with "Format this sheet") even while connected — before, the only way in was the disconnected "Connect Google" action, so a connected user could not reach the Format button at all.
 /* v2.4: Day mode removed from the calendar — Month and Week only. The last sync failure is now shown as a persistent red line in the Sync queue popup (with the exact reason, e.g. the sheet-format issue, instead of only a disappearing toast) and clears on the next successful sync.
